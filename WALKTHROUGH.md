@@ -65,7 +65,7 @@ Decisions: D-004, D-014.
 Job: pick exactly one case type from the facts. It does not call Crustdata, a model, or email.
 Key parts: `decide`. The order is R1 match problems, R2 shut down, R3 acquired, R4 contact left, R5 shrinking, R6 card failure. Anything still missing is R1.
 Assumes: growth is already a fraction, so −15% is −0.15. A distress case asks a person only when monthly revenue is at least $2,000. Tremor is off, and the growth rule is what fires.
-Non-obvious: a contact who left at a shrinking company is contact-left, because the dead inbox is the problem we can act on. A contact who left with nobody left in finance is unverifiable, not contact-left. Shutdown news beats an acquisition on the same company. Twenty-five matches at confidence 1.0 are still unverifiable.
+Non-obvious: a contact who left at a shrinking company is contact-left, because the dead inbox is the problem we can act on. A contact who left with nobody left in finance is unverifiable, not contact-left. A missing contact fact is also unverifiable. Judge mode is the exception: it records `billing_contact.on_file` as false, and that explicit fact plus a current finance role is a card issue. Shutdown news beats an acquisition on the same company. Twenty-five matches at confidence 1.0 are still unverifiable.
 Decisions: D-001, D-011, D-014.
 
 ### `graph.py` and `app/nodes/`
@@ -82,9 +82,16 @@ Assumes: the model request is the one that already returned 200. The openai pack
 Non-obvious: the markers are removed before the send. The line "Intended for" names a job title, not where someone went. A sentence is allowed to say the contact moved on without a number. A stranger is refused before the daily cap is checked, so the reason stays "not on the allowlist".
 Decisions: D-001, D-004, D-012, D-015.
 
+### `judge.py` and `POST /judge`
+Job: open a case from a website, with no billing contact, without spending credits.
+Key parts: `clean_domain`, `customer_id_for` (`webflow.com` becomes `J-webflow-com`), `saved_company_name`. The form is `app/templates/judge.html`.
+Assumes: `DATA_MODE=saved`. The domain must already be in a saved identify response. The email on the form is the recipient for that case only, and only for the local mailbox. AgentMail ignores a per-case address and uses the global allowlist.
+Non-obvious: an unknown domain returns the form with a refusal. No request is sent. The console loads that customer from the database as well as from the private customer file, or the new case page would 404.
+Decisions: D-005, D-011, D-014.
+
 ## How one payment flows, end to end
 
-This is the designed path. It becomes the traced path once P4 runs a real seed.
+This is the path the seed cases take. C01 sends. C06, C08, and C10 wait for a person.
 
 1. A payment-failed event opens a case and sets that case's credit budget from its MRR.
 2. Identify the company. A weak match stops at "a human must look" (`UNVERIFIABLE`).
