@@ -635,6 +635,7 @@ def load_saved_bundle() -> tuple[dict, dict, dict, dict, dict]:
     """Read enrich, past search, current search, news titles, and name identify. No network."""
     enrich, past, current = load_probe_index(ROOT / "saved")
     news: dict[str, str] = {}
+    identify: dict = {}
     cache = ROOT / "saved" / "cache"
     if cache.is_dir():
         for path in cache.glob("*.json"):
@@ -645,6 +646,8 @@ def load_saved_bundle() -> tuple[dict, dict, dict, dict, dict]:
             payload = data.get("body")
             if route == "/company/enrich":
                 enrich.update(index_items(payload))
+            elif route == "/company/identify":
+                identify.update(index_items(payload))
             elif route == "/person/search":
                 field = ""
                 for condition in ((sent.get("filters") or {}).get("conditions") or []):
@@ -662,7 +665,8 @@ def load_saved_bundle() -> tuple[dict, dict, dict, dict, dict]:
                     if "convict" in low and any(word in low for word in ("shut", "wind", "clos")):
                         news["convictional.com"] = title
     apex_path = ROOT / "saved" / "company_identify_apex.json"
-    identify = index_items(json.loads(apex_path.read_text())["body"]) if apex_path.is_file() else {}
+    if apex_path.is_file():
+        identify.update(index_items(json.loads(apex_path.read_text())["body"]))
     return enrich, past, current, news, identify
 
 
@@ -801,6 +805,66 @@ def customer_records() -> list[dict]:
             "allowlist": [],
         })
     return records
+
+
+def _profile_by_id(store: dict, person_ref: str) -> tuple[str, dict] | None:
+    for domain, body in store.items():
+        for profile in (body or {}).get("profiles") or []:
+            if str(profile.get("crustdata_person_id")) == str(person_ref):
+                return domain, profile
+    return None
+
+
+def _confidence(item: dict | None) -> float | None:
+    if not isinstance(item, dict):
+        return None
+    scores = []
+    for match in item.get("matches") or []:
+        if isinstance(match, dict) and isinstance(match.get("confidence_score"), (int, float)):
+            scores.append(float(match["confidence_score"]))
+    if not scores:
+        return None
+    return scores[0]
+
+
+def evidence_for(customer: dict) -> tuple[list[dict], dict]:
+    """Facts for one customer from saved responses. No names, no network."""
+    enrich, past, current, news, identify = load_saved_bundle()
+    domain = bare_domain(customer.get("company_domain") or "")
+    name = str(customer.get("company_name") or "")
+    signals: list[dict] = []
+
+    def add(signal_id: str, field: str, value) -> None:
+        signals.append({"signal_id": signal_id, "field": field, "value": value})
+
+    if not domain:
+        item = identify.get(name.lower()) or {}
+        matches = item.get("matches") or []
+        return signals, {"match_count": len(matches), "confidence": _confidence(item)}
+
+    item = enrich.get(domain)
+    facts = company_facts(item) if isinstance(item, dict) else {"matches": 0, "status": None, "growth": None, "acquired": False}
+    if facts.get("status") is not None:
+        add("S-status", "company.status", facts["status"])
+    if facts.get("growth") is not None:
+        add("S-growth", "company.growth_6m", facts["growth"])
+    add("S-acquired", "company.acquired", bool(facts.get("acquired")))
+    title = str(news.get(domain) or "")
+    if name.lower() in title.lower() and any(word in title.lower() for word in ("shut", "wind", "clos")):
+        add("S-news", "news.event", "shutdown")
+
+    ref = customer.get("contact_person_ref")
+    if ref:
+        found = _profile_by_id(past, ref) or _profile_by_id(current, ref)
+        if found is not None:
+            _, profile = found
+            add("S-left", "contact.left", person_left(profile, domain, name))
+    currents = (current.get(domain) or {}).get("profiles") if isinstance(current.get(domain), dict) else None
+    if isinstance(currents, list):
+        add("S-owner", "finance_owner.present", any(person_at(profile, domain, name) for profile in currents if isinstance(profile, dict)))
+
+    ident = identify.get(domain) or {}
+    return signals, {"match_count": int(facts.get("matches") or 0), "confidence": _confidence(ident)}
 
 
 def write_customers() -> Path:

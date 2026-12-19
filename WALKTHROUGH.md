@@ -61,6 +61,20 @@ Assumes: a passing primary is one company whose saved facts match the case type 
 Non-obvious: a job can name Webflow or ClickUp while the website is a short link. The contact picker treats that as the company. It also ranks titles (CFO, then VP Finance, then the rest) so the billing contact is explainable. Two customers at the same company do not share a person: the contact-left case is someone who left, and the card-failure case is someone still there. Names are not printed by the command.
 Decisions: D-004, D-014.
 
+### `rules.py`
+Job: pick exactly one case type from the facts. It does not call Crustdata, a model, or email.
+Key parts: `decide`. The order is R1 match problems, R2 shut down, R3 acquired, R4 contact left, R5 shrinking, R6 card failure. Anything still missing is R1.
+Assumes: growth is already a fraction, so −15% is −0.15. A distress case asks a person only when monthly revenue is at least $2,000. Tremor is off, and the growth rule is what fires.
+Non-obvious: a contact who left at a shrinking company is contact-left, because the dead inbox is the problem we can act on. A contact who left with nobody left in finance is unverifiable, not contact-left. Shutdown news beats an acquisition on the same company. Twenty-five matches at confidence 1.0 are still unverifiable.
+Decisions: D-001, D-011, D-014.
+
+### `graph.py` and `app/nodes/`
+Job: run one failed payment from the open case through to a decision, and keep that decision after the process stops.
+Key parts: ingest, resolve, investigate, forecast, decide. `python -m app.run_case C01` prints the rule, the reason, and the facts. The checkpoint thread id is `case-C01`.
+Assumes: `DATA_MODE=saved`. The run reads responses already on disk. It refuses to start in live mode, because a live run would spend credits. Forecast does nothing. Tremor is off.
+Non-obvious: a saved company lookup can be inside a batch of ten domains. The client finds that saved file instead of asking again. Investigate stops when a rule can fire: Apex stops at 25 matches, Convictional stops after the shutdown story, a card failure does not search for people who left. A call whose price does not fit the case budget is not sent. Headlines inside the company record are not used as proof of a shutdown, because one headline is about Linear Finance, a different company. The shutdown fact comes from the web search we already saved for Convictional.
+Decisions: D-001, D-002, D-006, D-008.
+
 ## How one payment flows, end to end
 
 This is the designed path. It becomes the traced path once P4 runs a real seed.

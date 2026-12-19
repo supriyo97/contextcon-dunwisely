@@ -384,6 +384,27 @@ class Crustdata:
     def _cache_path(self, method: str, path: str, body: dict | None) -> Path:
         return self.cache_dir / f"{_cache_key(method, path, body)}.json"
 
+    def find_saved(self, path: str, match: Callable[[dict], bool]) -> tuple[object, dict] | None:
+        """A saved response whose request matches. Reads the cache. Does not call."""
+        if not self.cache_dir.is_dir():
+            return None
+        for file in sorted(self.cache_dir.glob("*.json")):
+            try:
+                data = json.loads(file.read_text())
+            except json.JSONDecodeError:
+                continue
+            request = data.get("request") if isinstance(data.get("request"), dict) else {}
+            if request.get("path") != path:
+                continue
+            sent = request.get("body") if isinstance(request.get("body"), dict) else {}
+            if match(sent):
+                return data.get("body"), {
+                    "credits": 0.0,
+                    "from_cache": True,
+                    "saved_path": str(file),
+                }
+        return None
+
     def _read_cache(self, method: str, path: str, body: dict | None) -> dict | None:
         file = self._cache_path(method, path, body)
         if not file.is_file():
