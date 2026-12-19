@@ -1,0 +1,80 @@
+# Walkthrough
+
+Design only. No module block below is done until the code for it exists and you have explained it. Do not treat this file as preparation. It is a place to write into as the day goes.
+
+## What it does
+
+A failed B2B payment arrives. Dunwisely checks the real company behind it and either emails the right finance person, offers help, stops chasing, or hands the case to a human. The billing contact on file is often the wrong person. Retry tools do not look.
+
+## The pieces
+
+Blocks are added at the phase gate, in this shape:
+
+```
+### `module.py`
+Job:
+Key parts:
+Assumes:
+Non-obvious:
+Decisions:
+```
+
+### `credits.py`
+Job: stop a Crustdata call whose estimate would pass the bucket cap or the 3,000 core cap, then write what the header actually charged.
+Key parts: `guard` checks before the call and records after. `report` sums the ledger. `make credits` prints it.
+Assumes: bucket caps are explore 50, seed 400, dev 300, rehearsal 300, stage 200. Tremor is a separate cap and stays off.
+Non-obvious: the estimate is the worst case (person search uses the limit, not the unknown result count). A cache hit writes no row, so it costs zero. Spending the same number as the cap is still allowed. One credit over is refused, and the request is not sent.
+Decisions: D-005.
+
+### `crustdata.py`
+Job: the only module that calls Crustdata. Cache, then estimate, then the guard, then the request.
+Key parts: identify, enrich, person search, person enrich. Saved mode reads `saved/` and raises if that request was never saved. Job search and watch raise without sending, because we do not have a checked job-search body and watch is off.
+Assumes: prices come from `saved/account_endpoints.json` when that file is present. Otherwise identify 0.2, enrich 2, person enrich 1, person search 0.23 per result, web search 1.
+Non-obvious: each endpoint waits 13 seconds after its own previous call, not after every call. A 429 or a 5xx is tried up to three more times. Any other 4xx is not retried. Growth from the API is a percent. `six_month_growth_fraction` divides by 100 before a rule compares it with −0.15. Person search jobs use `company_website`. Person enrich jobs use `company_website_domain`. `employer_domain` accepts either.
+Decisions: D-005, D-008, D-014.
+
+## How one payment flows, end to end
+
+This is the designed path. It becomes the traced path once P4 runs a real seed.
+
+1. A payment-failed event opens a case and sets that case's credit budget from its MRR.
+2. Identify the company. A weak match stops at "a human must look" (`UNVERIFIABLE`).
+3. Investigate, cheapest fact first, and stop when a rule can fire or the budget is spent.
+4. Forecast does nothing unless Tremor is on. Tremor is off.
+5. Rules R1–R6 pick exactly one case type.
+6. If a human is required (closed company, unclear case, or a large distressed account), wait for approval. Otherwise draft an email from the signals, check the citations, and send only to an allowlisted address.
+7. Wait. A reply of "ask someone else" goes back to investigate. "Paid" closes. Anything else goes to a human.
+8. Close. Every step is a ledger row.
+
+## Every number in the system
+
+Filled from `policy.yaml` before any tuning. P0 and the seed test will confirm or change the ones marked "not confirmed". "Tuned? no" is an honest answer on stage.
+
+| Value | Where | Why this value | Tuned? |
+|---|---|---|---|
+| 0.8 | `identify_min_confidence` | Below this, the company match is too weak to act on | no — not confirmed until P0 names the real field and scale |
+| 2 + 0.5 per $100 MRR | case budget | Spend more on a larger account | no — design default |
+| 3 | budget minimum | A case can at least identify and enrich | no |
+| 25 | budget maximum | One case cannot drain the day | no |
+| 3,000 | `CREDIT_HARD_CAP` | Core demo stays far inside the 15,200 on this key | no — a safety margin, not a measurement |
+| −0.15 | `fallback_growth_6m` | Distress at −15%. The API's `six_months` value is a percent (`-7.76` means −7.76%). Divide by 100 before comparing | no — unit confirmed in the docs, not yet in our own response |
+| 0.2 | company identify, docs | Per matched identifier. An older note said free. The credit header on the first call wins | no |
+| 0.23 | person search, docs, when employment is returned | A search with no `fields` costs this. We always pass `fields` and still estimate 0.23 until we see our header | no |
+| 5 / min | this key, person and company endpoints we use | Dashboard for this key. The client waits | no — seen on the dashboard, not tuned |
+| 500 / day | `gemini-3.5-flash-lite` | This key's limit page. 15/min. The other text rows are 20/day or zero | no — chosen because the day has to last until the demo |
+| 500 / day | `gemini-3.1-flash-lite` | Separate row on the same page. Backup only | no |
+| 0.5 | `tremor_threshold` | Unused while Tremor is off | no |
+| $2,000 | distress needs a human | A large shrinking account is not auto-emailed a harsher note | no — product choice |
+| 7 days | follow-up | Production wait before escalating a silent case | no |
+| 2 minutes | `DEMO_FAST_FOLLOWUP_MINUTES` | Same rule, short enough to show on stage | no — demo only |
+| CFO → Accounts Payable | finance title list | Fixed order so the recipient is explainable | no |
+| 50 | daily send cap | AgentMail's free tier allows 100. We stay under it | no |
+| 10 / 20 / 10 | person / job / web search limits | Small pages. Estimate stays honest | no |
+
+## Known limitations
+
+- Docs say status is `active` or `deleted`, and past employer is filterable. None of that has been seen in a response from our key yet.
+- Submit by 5:00 PM. The video is the artifact every judge sees. The live demo is only for the top 6.
+- First matching rule wins. A leaver at a shrinking company is handled as contact-left.
+- A small account can exhaust its budget and land on `UNVERIFIABLE` even when a patient human would have found the finance owner.
+- Real people found in Crustdata are never emailed. The demo inbox is us, or a judge who typed their own address.

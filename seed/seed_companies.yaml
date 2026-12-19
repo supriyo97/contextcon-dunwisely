@@ -1,0 +1,38 @@
+# Candidate companies for the demo customer list.
+# Fill this in tonight from public news. Two candidates per case type; the second is a backup.
+# This is data, not code. The seed builder reads it on the day (see docs/DATA_AND_CREDITS.md).
+#
+# Fields:
+#   name           company name as people say it
+#   domain         main website domain (leave empty only for the UNVERIFIABLE seed)
+#   expected       CONTACT_LEFT | CARD_ISSUE | DISTRESS | DEAD | ACQUIRED | UNVERIFIABLE
+#   mrr_usd        made-up monthly revenue for our pretend vendor
+#   evidence_url   public news link (needed for DISTRESS, DEAD, ACQUIRED)
+#   note           why you picked it
+#
+# The live CONTACT_LEFT demo must be a seed with mrr_usd >= 2000.
+# Lower MRR seeds stay in the list. They are not the stage case.
+
+vendor_name: "Ledgerline (demo vendor)"
+
+candidates:
+  - {name: "", domain: "", expected: CONTACT_LEFT, mrr_usd: 1200, evidence_url: "", note: "healthy, 50-2000 staff"}
+  - {name: "", domain: "", expected: CONTACT_LEFT, mrr_usd: 2400, evidence_url: "", note: ""}
+  - {name: "", domain: "", expected: CONTACT_LEFT, mrr_usd: 800,  evidence_url: "", note: ""}
+  - {name: "", domain: "", expected: CONTACT_LEFT, mrr_usd: 1500, evidence_url: "", note: "backup"}
+
+  - {name: "", domain: "", expected: CARD_ISSUE, mrr_usd: 600,  evidence_url: "", note: "can reuse a CONTACT_LEFT company"}
+  - {name: "", domain: "", expected: CARD_ISSUE, mrr_usd: 900,  evidence_url: "", note: ""}
+  - {name: "", domain: "", expected: CARD_ISSUE, mrr_usd: 700,  evidence_url: "", note: "backup"}
+
+  - {name: "", domain: "", expected: DISTRESS, mrr_usd: 3200, evidence_url: "", note: "layoffs 2025-26, MRR above 2000 so a human approves"}
+  - {name: "", domain: "", expected: DISTRESS, mrr_usd: 1100, evidence_url: "", note: ""}
+  - {name: "", domain: "", expected: DISTRESS, mrr_usd: 1400, evidence_url: "", note: "backup"}
+
+  - {name: "", domain: "", expected: DEAD, mrr_usd: 500, evidence_url: "", note: "shut down 2025-26"}
+  - {name: "", domain: "", expected: DEAD, mrr_usd: 450, evidence_url: "", note: "backup"}
+
+  - {name: "", domain: "", expected: ACQUIRED, mrr_usd: 2000, evidence_url: "", note: "acquired 2025-26"}
+  - {name: "", domain: "", expected: ACQUIRED, mrr_usd: 1800, evidence_url: "", note: "backup"}
+
+  - {name: "", domain: "", expected: UNVERIFIABLE, mrr_usd: 300, evidence_url: "", note: "very common name, e.g. a single generic word"}

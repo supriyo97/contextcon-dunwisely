@@ -1,0 +1,12 @@
+.env
+keys
+.DS_Store
+*.db
+*.db-*
+saved/private/
+saved/cache/
+saved/credit_ledger.jsonl
+saved/*.json
+.venv/
+__pycache__/
+.pytest_cache/

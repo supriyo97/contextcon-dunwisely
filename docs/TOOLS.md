@@ -1,0 +1,39 @@
+# Tools and libraries
+
+Checked 19 Dec 2026. Installed versions are what `uv pip install` put in `.venv`. "Latest" is the version PyPI returned that afternoon. Do not copy an older tutorial over these.
+
+## Installed, and used
+
+| Package | Installed | Latest on PyPI that day | Why this one |
+|---|---|---|---|
+| Python | 3.12.13, via `uv`, in `.venv` | — | System `python3` is 3.9.6. The app does not use it |
+| httpx | 0.28.1 | 0.29.0 | The probe already ran on 0.28.1. Not upgraded mid-check |
+| python-dotenv | 1.2.1 | 1.2.4 | Reads `.env`. Not upgraded mid-check |
+| pytest | 9.0.2 | 9.2.0 | Three tests passed on 9.0.2 |
+
+## Not installed yet
+
+Pin these when the phase that needs them starts. Read the installed package's own signature before writing a call. A snippet from 2024 is not a source.
+
+| Package | PyPI, 19 Dec 2026 | Requires | Use |
+|---|---|---|---|
+| langgraph | 1.3.5 | Python ≥ 3.11 | The case graph. Our venv is 3.12, so this floor is met |
+| langgraph-checkpoint-sqlite | 3.2.0 | Python ≥ 3.11 | Separate package from langgraph. Its version number is not the same series |
+| fastapi | 0.168.3 | Python ≥ 3.11 | The console |
+| uvicorn | 0.58.0 | Python ≥ 3.11 | Runs FastAPI |
+| jinja2 | 3.1.6 | Python ≥ 3.7 | Templates |
+| pydantic | 2.14.4 | Python ≥ 3.10 | Model output must match a schema |
+| openai | 3.74.1 | Python ≥ 3.10 | One client for the Gemini OpenAI-compatible URL. This is not the 1.x SDK. Confirm the constructor from the installed package |
+| agentmail | 2.0.33 | Python ≥ 3.10 | Official client. The inbox check used HTTP directly and got 200. The mail module can use this package |
+| svix | 2.11.2 | Python ≥ 3.10 | Only if we switch to AgentMail's polling webhook. Not used now |
+
+## AgentMail, from their docs and this account
+
+- Base URL used: `https://api.agentmail.to`.
+- List: `GET /v0/inboxes/{inbox_id}/messages`. Returned 200, count 0.
+- Send stays behind the allowlist and a daily cap of 50. The account page allows 100 a day and 3,000 a month. The rate-limits doc says 100 a day and no monthly cap. The code follows the tighter daily number.
+- A webhook they POST to us needs a public URL. We do not use one. See D-015.
+
+## Crustdata prices, from this key's headers
+
+See `docs/API_NOTES.md`. Identify 0.2, enrich 2, person search 0.23 per result when work history is requested, person enrich 1. The day plan that uses those numbers is in `docs/DATA_AND_CREDITS.md`.
