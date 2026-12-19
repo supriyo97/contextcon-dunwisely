@@ -1,4 +1,4 @@
-.PHONY: setup test probe credits
+.PHONY: setup test probe credits demo
 
 setup:
 	uv venv --python 3.12 .venv
@@ -12,3 +12,6 @@ probe:
 
 credits:
 	.venv/bin/python -m app.credits
+
+demo:
+	.venv/bin/python -m app.db demo

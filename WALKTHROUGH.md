@@ -33,6 +33,27 @@ Assumes: prices come from `saved/account_endpoints.json` when that file is prese
 Non-obvious: each endpoint waits 13 seconds after its own previous call, not after every call. A 429 or a 5xx is tried up to three more times. Any other 4xx is not retried. Growth from the API is a percent. `six_month_growth_fraction` divides by 100 before a rule compares it with −0.15. Person search jobs use `company_website`. Person enrich jobs use `company_website_domain`. `employer_domain` accepts either.
 Decisions: D-005, D-008, D-014.
 
+### `models.py`
+Job: the record shapes, the case budget, and the sort priority.
+Key parts: `case_budget` reads `policy.yaml` through `yaml.safe_load`. `$2,400` is `240000` cents, divided by `10000`, and lands on 14 credits. `$800` lands on 6. Below the minimum lands on 3. Above the maximum lands on 25.
+Assumes: MRR in the budget formula is hundreds of dollars (`mrr_cents / 10000`). Priority uses dollars (`mrr_cents / 100`) times `(1 - p)`, and a missing `p` is `0.5`.
+Non-obvious: PyYAML 6 has no default loader. `yaml.load` without one raises.
+Decisions: D-009.
+
+### `db.py`
+Job: one SQLite file in WAL mode for customers, events, cases, signals, actions, messages, the ledger, the credit ledger, and the two caches.
+Key parts: `insert_event` keeps the first row when the same `event_id` arrives again. `open_case` makes one case per event and sets the budget. `reset_demo` clears the run and keeps customers, caches, and `credit_ledger`.
+Assumes: a payment names a customer that is already stored. LangGraph will create `checkpoints` and `writes` later. The reset deletes those rows only if the tables are already there.
+Non-obvious: the ledger trigger rejects `DELETE`, so the demo wipe drops the table and creates it again. A normal `UPDATE` or `DELETE` still fails. The credit cap still reads `saved/credit_ledger.jsonl`. The SQLite `credit_ledger` is the table the console will show. They are not the same file yet.
+Decisions: D-002, D-005.
+
+### `ledger.py`
+Job: the only way the app adds a sentence to a case's history.
+Key parts: `append`. There is no update and no delete.
+Assumes: the case already exists.
+Non-obvious: deleting the module would not by itself make edits possible. The trigger in `db.py` is what refuses them. Deleting the trigger would.
+Decisions: D-002.
+
 ## How one payment flows, end to end
 
 This is the designed path. It becomes the traced path once P4 runs a real seed.

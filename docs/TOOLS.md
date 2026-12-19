@@ -9,7 +9,8 @@ Checked 19 Dec 2026. Installed versions are what `uv pip install` put in `.venv`
 | Python | 3.12.13, via `uv`, in `.venv` | — | System `python3` is 3.9.6. The app does not use it |
 | httpx | 0.28.1 | 0.29.0 | The probe already ran on 0.28.1. Not upgraded mid-check |
 | python-dotenv | 1.2.1 | 1.2.4 | Reads `.env`. Not upgraded mid-check |
-| pytest | 9.0.2 | 9.2.0 | Three tests passed on 9.0.2 |
+| pytest | 9.0.2 | 9.2.0 | Tests passed on 9.0.2 |
+| pyyaml | 6.0.5 | 6.0.5 | Reads `policy.yaml`. Version 6 removed the default loader, so the code calls `yaml.safe_load` |
 
 ## Not installed yet
 
@@ -18,7 +19,7 @@ Pin these when the phase that needs them starts. Read the installed package's ow
 | Package | PyPI, 19 Dec 2026 | Requires | Use |
 |---|---|---|---|
 | langgraph | 1.3.5 | Python ≥ 3.11 | The case graph. Our venv is 3.12, so this floor is met |
-| langgraph-checkpoint-sqlite | 3.2.0 | Python ≥ 3.11 | Separate package from langgraph. Its version number is not the same series |
+| langgraph-checkpoint-sqlite | 3.2.0 | Python ≥ 3.11 | Not installed. Its source, read 19 Dec, creates tables `checkpoints` and `writes`. `SqliteSaver` is documented as one lightweight connection, not many threads. Set `LANGGRAPH_STRICT_MSGPACK` when we install it |
 | fastapi | 0.168.3 | Python ≥ 3.11 | The console |
 | uvicorn | 0.58.0 | Python ≥ 3.11 | Runs FastAPI |
 | jinja2 | 3.1.6 | Python ≥ 3.7 | Templates |

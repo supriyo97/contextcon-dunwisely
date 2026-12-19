@@ -46,4 +46,5 @@ def load_config(env_file: Path | None = None) -> dict:
         "tremor_cap": float(os.environ.get("TREMOR_CREDIT_CAP", "7000")),
         "bucket": os.environ.get("CREDIT_BUCKET", "dev"),
         "tremor_enabled": os.environ.get("TREMOR_ENABLED", "0") == "1",
+        "db_path": os.environ.get("DB_PATH", "dunwisely.db"),
     }
