@@ -18,6 +18,7 @@ This kit holds the complete plan. No code is written before the event; Cursor wr
 | `seed/seed_companies.yaml` | Candidate companies. Filled after P0. You review before any seed credits | Cursor, then you |
 | `.cursor/skills/dunwisely-builder/SKILL.md` | How Cursor must work with you. Canonical copy | Cursor (loaded automatically) |
 | `docs/API_NOTES.md` | What the Crustdata docs and this key's dashboard say. A saved response overrides it | Cursor |
+| `docs/WHAT_WE_NOTICED.md` | Ranked notes from our own responses, for a conversation with Crustdata. Add one only when we are sure | You, Cursor |
 | `docs/TOOLS.md` | Library versions and the mail and credit facts already checked | Cursor |
 | `docs/dunwisely_architecture.png` | Architecture diagram | Everyone |
 

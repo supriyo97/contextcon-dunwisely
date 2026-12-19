@@ -58,6 +58,7 @@ Compare progress with the timeline in SPEC.md. If a phase ends more than 30 minu
 - Before saying "it works," run it and show the command and short output.
 - Failing test → fix the cause. Never weaken, skip or delete a test to pass.
 - Report numbers exactly as printed.
+- `docs/WHAT_WE_NOTICED.md` is the short list of Crustdata behaviour we would tell their team. When a saved response shows something new that would change a decision, add it in plain language with the proof, a possible reason, and a rank. Do that only when we are sure. Do not go looking for problems. No personal names, emails, or phone numbers. If a later response shows a note was wrong, correct it or remove it.
 
 ---
 

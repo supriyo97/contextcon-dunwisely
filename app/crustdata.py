@@ -154,6 +154,12 @@ class Crustdata:
             raise CrustdataError(0, "/company/identify", "Send a domain or a name, not both and not neither.")
         return self._call("POST", "/company/identify", body, fresh=fresh)
 
+    def identify_domains(self, domains: list[str], fresh: bool = False) -> tuple[list, dict]:
+        cleaned = [bare_domain(domain) for domain in domains]
+        if not cleaned or len(cleaned) > 25:
+            raise CrustdataError(0, "/company/identify", "Send between 1 and 25 domains.")
+        return self._call("POST", "/company/identify", {"domains": cleaned}, fresh=fresh)
+
     def enrich_companies(
         self,
         domains: list[str] | None = None,
@@ -353,7 +359,7 @@ class Crustdata:
             raise CrustdataError(0, "", "Saved mode tried to open a connection.")
         if self._http is None:
             kwargs: dict = {
-                "timeout": 60.0,
+                "timeout": 120.0,
                 "headers": {
                     "authorization": f"Bearer {self.key}",
                     "content-type": "application/json",

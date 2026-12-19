@@ -1,38 +1,135 @@
-# Candidate companies for the demo customer list.
-# Fill this in tonight from public news. Two candidates per case type; the second is a backup.
-# This is data, not code. The seed builder reads it on the day (see docs/DATA_AND_CREDITS.md).
-#
-# Fields:
-#   name           company name as people say it
-#   domain         main website domain (leave empty only for the UNVERIFIABLE seed)
-#   expected       CONTACT_LEFT | CARD_ISSUE | DISTRESS | DEAD | ACQUIRED | UNVERIFIABLE
-#   mrr_usd        made-up monthly revenue for our pretend vendor
-#   evidence_url   public news link (needed for DISTRESS, DEAD, ACQUIRED)
-#   note           why you picked it
-#
-# The live CONTACT_LEFT demo must be a seed with mrr_usd >= 2000.
-# Lower MRR seeds stay in the list. They are not the stage case.
+# Candidates for the demo list. Filled 19 Dec 2026.
+# Primaries are the ones we try first. A backup is used only if its primary fails.
+# The stage case is the CONTACT_LEFT row with mrr_usd >= 2000.
+# evidence_url is a public page. Empty means the fact is already in a saved Crustdata response.
 
 vendor_name: "Ledgerline (demo vendor)"
 
 candidates:
-  - {name: "", domain: "", expected: CONTACT_LEFT, mrr_usd: 1200, evidence_url: "", note: "healthy, 50-2000 staff"}
-  - {name: "", domain: "", expected: CONTACT_LEFT, mrr_usd: 2400, evidence_url: "", note: ""}
-  - {name: "", domain: "", expected: CONTACT_LEFT, mrr_usd: 800,  evidence_url: "", note: ""}
-  - {name: "", domain: "", expected: CONTACT_LEFT, mrr_usd: 1500, evidence_url: "", note: "backup"}
+  - name: Retool
+    domain: retool.com
+    expected: CONTACT_LEFT
+    mrr_usd: 2400
+    role: primary
+    evidence_url: ""
+    note: "Stage case. Saved person search on 19 Dec: former finance staff are elsewhere, and current finance staff are still there. Growth about -3% over six months, so not distress."
 
-  - {name: "", domain: "", expected: CARD_ISSUE, mrr_usd: 600,  evidence_url: "", note: "can reuse a CONTACT_LEFT company"}
-  - {name: "", domain: "", expected: CARD_ISSUE, mrr_usd: 900,  evidence_url: "", note: ""}
-  - {name: "", domain: "", expected: CARD_ISSUE, mrr_usd: 700,  evidence_url: "", note: "backup"}
+  - name: Webflow
+    domain: webflow.com
+    expected: CONTACT_LEFT
+    mrr_usd: 1500
+    role: primary
+    evidence_url: ""
+    note: "Mid-size software company with a clear domain. Headcount and finance staff are not confirmed until the seed run."
 
-  - {name: "", domain: "", expected: DISTRESS, mrr_usd: 3200, evidence_url: "", note: "layoffs 2025-26, MRR above 2000 so a human approves"}
-  - {name: "", domain: "", expected: DISTRESS, mrr_usd: 1100, evidence_url: "", note: ""}
-  - {name: "", domain: "", expected: DISTRESS, mrr_usd: 1400, evidence_url: "", note: "backup"}
+  - name: Calendly
+    domain: calendly.com
+    expected: CONTACT_LEFT
+    mrr_usd: 800
+    role: primary
+    evidence_url: ""
+    note: "Small pretend MRR on purpose. The case budget is about 6 credits, so this one may stop early. That is the behaviour we want on a small account, not on stage."
 
-  - {name: "", domain: "", expected: DEAD, mrr_usd: 500, evidence_url: "", note: "shut down 2025-26"}
-  - {name: "", domain: "", expected: DEAD, mrr_usd: 450, evidence_url: "", note: "backup"}
+  - name: Sentry
+    domain: sentry.io
+    expected: CONTACT_LEFT
+    mrr_usd: 1200
+    role: backup
+    evidence_url: ""
+    note: "Backup if Webflow or Calendly has no former finance person."
 
-  - {name: "", domain: "", expected: ACQUIRED, mrr_usd: 2000, evidence_url: "", note: "acquired 2025-26"}
-  - {name: "", domain: "", expected: ACQUIRED, mrr_usd: 1800, evidence_url: "", note: "backup"}
+  - name: Retool
+    domain: retool.com
+    expected: CARD_ISSUE
+    mrr_usd: 900
+    role: primary
+    evidence_url: ""
+    note: "Same company as the stage case, different contact: someone currently in finance. Company is active and not down 15%."
 
-  - {name: "", domain: "", expected: UNVERIFIABLE, mrr_usd: 300, evidence_url: "", note: "very common name, e.g. a single generic word"}
+  - name: Webflow
+    domain: webflow.com
+    expected: CARD_ISSUE
+    mrr_usd: 600
+    role: primary
+    evidence_url: ""
+    note: "Second healthy company, if enrich shows it is still active and not down 15%, and a current finance person exists."
+
+  - name: Calendly
+    domain: calendly.com
+    expected: CARD_ISSUE
+    mrr_usd: 700
+    role: backup
+    evidence_url: ""
+    note: "Backup healthy company."
+
+  - name: Linear
+    domain: linear.app
+    expected: DISTRESS
+    mrr_usd: 3200
+    role: primary
+    evidence_url: ""
+    note: "Saved enrich on 19 Dec: status active, headcount.growth_percent.six_months about -21.9. MRR is above 2000, so a human approves before any email."
+
+  - name: ClickUp
+    domain: clickup.com
+    expected: DISTRESS
+    mrr_usd: 1100
+    role: primary
+    evidence_url: "https://www.informationweek.com/it-staffing-careers/2026-tech-company-layoffs"
+    note: "InformationWeek, 17 Dec 2026, records a 21 May 2026 ClickUp layoff of about 22% of staff. The seed still needs Crustdata six-month growth at or below -15%."
+
+  - name: Vanta
+    domain: vanta.com
+    expected: DISTRESS
+    mrr_usd: 1400
+    role: backup
+    evidence_url: "https://techcrunch.com/2026/12/15/vanta-lays-off-16-of-staff-ceo-says-company-got-more-sluggish-as-it-grew/"
+    note: "TechCrunch, 15 Dec 2026: 16% layoff. That was four days ago, so the six-month headcount figure may not show it yet. Backup only."
+
+  - name: Convictional
+    domain: convictional.com
+    expected: DEAD
+    mrr_usd: 500
+    role: primary
+    evidence_url: "https://convictional.com/posts/convictional-is-shutting-down/"
+    note: "The company posted that platform access ended 27 Aug 2026. Crustdata status may say deleted, or we use this page."
+
+  - name: Mocha
+    domain: getmocha.com
+    expected: DEAD
+    mrr_usd: 450
+    role: backup
+    evidence_url: "https://getmocha.com/blog/mocha-shutdown/"
+    note: "Mocha's own post: the app builder shut down 1 Aug 2026."
+
+  - name: Sastrify
+    domain: sastrify.com
+    expected: ACQUIRED
+    mrr_usd: 2000
+    role: primary
+    evidence_url: "https://www.deel.com/blog/deel-acquires-sastrify/"
+    note: "Deel says the acquisition closed at the end of April 2026 and was announced 5 May 2026. Staffing Industry confirmed the close."
+
+  - name: Zluri
+    domain: zluri.com
+    expected: ACQUIRED
+    mrr_usd: 1800
+    role: backup
+    evidence_url: "https://www.zluri.com/blog/infotech-acquires-bengaluru-based-zluri-to-expand-saas-management-and-identity-governance-capabilities"
+    note: "Zluri's own post: acquisition by Infotech completed 14 Oct 2026. The product continues as a division."
+
+  - name: Apex
+    domain: ""
+    expected: UNVERIFIABLE
+    mrr_usd: 300
+    role: primary
+    evidence_url: ""
+    note: "Name only. Saved identify on 19 Dec returned 25 companies, each of the first five at confidence 1.0."
+
+  - name: Summit
+    domain: ""
+    expected: UNVERIFIABLE
+    mrr_usd: 300
+    role: backup
+    evidence_url: ""
+    note: "Backup ambiguous name. Not called unless Apex stops matching more than one company."

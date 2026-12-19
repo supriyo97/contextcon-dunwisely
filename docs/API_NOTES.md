@@ -129,7 +129,11 @@ Current search: 3 people, finance titles at Retool. Past search: 5 people whose 
 
 Person enrich accepts `crustdata_person_ids`. The body is a list. `match_status` was `matched`. On enrich, the current job has `company_website_domain` (`retool.com` on the person we checked) and `title`.
 
-Person search does not return `company_website_domain`. The same job has `company_website`, a full URL such as `https://retool.com/`. The filter we sent still uses `company_website_domain`. Comparing employers has to read whichever of those two fields is present. `funding.acquired_by` on the enrich is a list. It was empty for Retool and Linear. The fields inside a non-empty item are not confirmed.
+Person search does not return `company_website_domain`. The same job has `company_website`, a full URL such as `https://retool.com/`. The filter we sent still uses `company_website_domain`. Comparing employers has to read whichever of those two fields is present. On Webflow and ClickUp the search website is a short link (`wfl.io`, `bit.ly`) while the job name is the company. Person enrich jobs do include `company_website_domain`.
+
+`funding.acquired_by` is a list. Empty for Retool and Linear. When it is set, each item has `name`, `date`, `amount_usd`, and `crustdata_company_id`. Seen on 19 Dec: Convictional acquired by Carro on 2025-01-22, Sastrify by Deel on 2026-05-05, Zluri by Infotech on 2026-10-14. `amount_usd` was empty. `basic_info.status` was still `active` on all three.
+
+Notes we would actually say out loud, ranked, are in `docs/WHAT_WE_NOTICED.md`. That file is the one to keep current. This file keeps the field shapes.
 
 Gemini, after the key in `.env` was replaced: both models returned `200` and the JSON `{"ok": true}`. Primary file `saved/llm_primary.json`. Backup file `saved/llm_backup.json`. The first key had a non-ASCII dash and was rejected. This key is plain text and works. Two requests of the 500-a-day budget are spent on the primary, and one on the backup.
 

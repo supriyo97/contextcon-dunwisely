@@ -54,6 +54,13 @@ Assumes: the case already exists.
 Non-obvious: deleting the module would not by itself make edits possible. The trigger in `db.py` is what refuses them. Deleting the trigger would.
 Decisions: D-002.
 
+### `seed/build_seed.py`
+Job: turn the company list into a checked report, then into the private customer file.
+Key parts: `python -m seed.build_seed` prints the plan and does not call. `--run` spends seed credits. `--report` rewrites `seed/report.md` from saved responses. `--customers` writes `saved/private/customers.json`.
+Assumes: a passing primary is one company whose saved facts match the case type we wanted. Backups are used only when a primary fails. The customer file is gitignored.
+Non-obvious: a job can name Webflow or ClickUp while the website is a short link. The contact picker treats that as the company. It also ranks titles (CFO, then VP Finance, then the rest) so the billing contact is explainable. Two customers at the same company do not share a person: the contact-left case is someone who left, and the card-failure case is someone still there. Names are not printed by the command.
+Decisions: D-004, D-014.
+
 ## How one payment flows, end to end
 
 This is the designed path. It becomes the traced path once P4 runs a real seed.
@@ -94,7 +101,7 @@ Filled from `policy.yaml` before any tuning. P0 and the seed test will confirm o
 
 ## Known limitations
 
-- Docs say status is `active` or `deleted`, and past employer is filterable. None of that has been seen in a response from our key yet.
+- `basic_info.status` was `active` on every company we enriched, including ones whose news says they shut down and ones `acquired_by` names a buyer. `deleted` means the record was retired. We have not seen a `deleted` row yet.
 - Submit by 5:00 PM. The video is the artifact every judge sees. The live demo is only for the top 6.
 - First matching rule wins. A leaver at a shrinking company is handled as contact-left.
 - A small account can exhaust its budget and land on `UNVERIFIABLE` even when a patient human would have found the finance owner.

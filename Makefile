@@ -15,3 +15,6 @@ credits:
 
 demo:
 	.venv/bin/python -m app.db demo
+
+seed-plan:
+	.venv/bin/python -m seed.build_seed
