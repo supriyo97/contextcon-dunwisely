@@ -1,12 +1,12 @@
 # MISSION
 
-`[P4 · one case runs to a decision · email not built yet]`
+`[P5 · one email is in Mailpit · screen not built yet]`
 
 **Objective:** One failed B2B payment goes in and a finished result comes out: an email sent, or a case file that asks a person only because their answer changes the books. The video shows that. The repo explains it.
 **Clock:** Sat 19 Dec 2026 · now 12:55 IST · features freeze 15:30 · dry run 16:15 · **submit 17:00** · top 6 at 17:45 if the video gets us there · T-4:05 to submit
 **Next deadlines:** 15:30 freeze · 16:15 laptop on the front screen · 17:00 form, or we are not judged
 **Sleep planned:** none.
-**Current block:** `python -m app.run_case C01` decides contact-left from saved responses. All ten customers match. The decision is still there after a new process opens the same database. The email and the screen are still unbuilt. Freeze is 15:30. If we slip, judge mode and the extra screens go. The sent email and the video stay. Do not run `seed.build_seed --run` again. Do not set `DATA_MODE` to live.
+**Current block:** C01's email is in Mailpit at http://localhost:8025. The recipient is the local sink, not a person. AgentMail is still off because `MAIL_ALLOWLIST` is empty. The screen is unbuilt. Freeze is 15:30. If we slip, judge mode and the extra screens go. The video stays. Do not run `seed.build_seed --run` again. Do not set `DATA_MODE` to live.
 **Current gate:** G2 passed for one company. Retool has current finance staff and former finance staff who are now elsewhere.
 **Blocked on:** nothing for the next code. `MAIL_ALLOWLIST` is empty, so real sends stay off until you name an address.
 **Main thread if we drift:** P0 saved responses, then seeds, then one sent email, then the video. Do not open Tremor.
@@ -77,6 +77,7 @@ See `DECISIONS.md`.
 | `seed/build_seed.py` | pending | 10 customers, C01 Retool contact-left | yes |
 | `rules.py` | pending | all 10 customers match their expected type | yes |
 | `graph.py` | pending | C01 is contact-left, and the decision survives a restart | yes |
+| `mail.py` | pending | a stranger is refused; Mailpit has the C01 note | yes |
 
 Two `NO` rows on our own modules stops the next phase.
 

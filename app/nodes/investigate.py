@@ -5,7 +5,7 @@ from __future__ import annotations
 from app.crustdata import Crustdata, bare_domain
 from app.models import load_policy
 from app.rules import decide
-from seed.build_seed import company_facts, person_at, person_left
+from seed.build_seed import company_facts, person_at, person_left, pick_contact
 
 
 def _profiles(body: object) -> list:
@@ -199,6 +199,9 @@ def investigate(state: dict, client: Crustdata) -> dict:
         if stayed is not None and person_at(stayed, domain, name):
             add("S-left", "contact.left", False)
             contact_checked = True
+        owner = pick_contact(current_profiles, domain, name, left=False)
+        if owner and owner.get("contact_title"):
+            add("S-role", "finance_owner.title", owner["contact_title"])
 
     if not contact_checked:
         past_body, spent = _fetch(
