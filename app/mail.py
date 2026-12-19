@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import smtplib
 from email.message import EmailMessage
+from urllib.parse import quote
 
 import httpx
 
@@ -113,18 +114,70 @@ class MailpitMailer(_Gate):
 
 
 class AgentMailMailer(_Gate):
-    """Sends stay off until an address is allowlisted. Listing already returned 200."""
+    """POST /v0/inboxes/{inbox_id}/messages/send. Confirmed from the AgentMail send docs on 19 Dec."""
 
-    def __init__(self, allowlist: list[str] | None = None, cap: int = 50) -> None:
+    def __init__(
+        self,
+        allowlist: list[str] | None = None,
+        cap: int = 50,
+        api_key: str = "",
+        inbox_id: str = "",
+        post=None,
+    ) -> None:
         super().__init__("agentmail", allowlist or [], cap)
+        self.api_key = api_key
+        self.inbox_id = inbox_id
+        self._post = post or _agentmail_post
 
     def send(self, case_id: str, to_email: str, subject: str, body: str) -> dict:
-        del case_id, subject, body
+        del case_id
         self.check(to_email)
-        raise MailError("AgentMail send is not turned on. The allowlist was empty when this was built, and a real send waits for that address.")
+        if not self.api_key or not self.inbox_id:
+            raise MailError("AgentMail is missing a key or an inbox.")
+        inbox = quote(self.inbox_id, safe="")
+        url = f"https://api.agentmail.to/v0/inboxes/{inbox}/messages/send"
+        response = self._post(
+            url,
+            {
+                "Authorization": f"Bearer {self.api_key}",
+                "Content-Type": "application/json",
+            },
+            {"to": to_email, "subject": subject, "text": body},
+        )
+        if response.status_code != 200:
+            raise MailError(f"AgentMail returned {response.status_code}.")
+        data = response.json()
+        message_id = data.get("message_id")
+        thread_id = data.get("thread_id")
+        if not message_id or not thread_id:
+            raise MailError("AgentMail accepted the send but did not return a message id.")
+        self.sent.append({"to": to_email, "subject": subject})
+        return {"message_id": message_id, "thread_id": thread_id}
 
     def poll(self) -> list[dict]:
-        return []
+        if not self.api_key or not self.inbox_id:
+            return []
+        inbox = quote(self.inbox_id, safe="")
+        response = httpx.get(
+            f"https://api.agentmail.to/v0/inboxes/{inbox}/messages",
+            headers={"Authorization": f"Bearer {self.api_key}"},
+            params={"limit": 10},
+            timeout=30.0,
+        )
+        if response.status_code != 200:
+            raise MailError(f"AgentMail list returned {response.status_code}.")
+        found = []
+        for item in response.json().get("messages") or []:
+            found.append({
+                "message_id": item.get("message_id"),
+                "subject": item.get("subject"),
+                "labels": item.get("labels") or [],
+            })
+        return found
+
+
+def _agentmail_post(url: str, headers: dict, payload: dict):
+    return httpx.post(url, headers=headers, json=payload, timeout=30.0)
 
 
 def open_mailer(cfg: dict | None = None):
@@ -141,5 +194,10 @@ def open_mailer(cfg: dict | None = None):
             cap,
         )
     if mode == "agentmail":
-        return AgentMailMailer(allowlist, cap)
+        return AgentMailMailer(
+            allowlist,
+            cap,
+            api_key=os.environ.get("AGENTMAIL_API_KEY", ""),
+            inbox_id=os.environ.get("AGENTMAIL_INBOX_ID", ""),
+        )
     return FakeMailer(allowlist, cap)

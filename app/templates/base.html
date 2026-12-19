@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{ title }} · Dunwisely</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <div class="shell">
+    <nav class="side">
+      <div class="brand">Dunwisely</div>
+      <a href="/" class="{{ 'active' if page == 'cases' else '' }}">Cases</a>
+      <a href="/inbox" class="{{ 'active' if page == 'inbox' else '' }}">Inbox</a>
+      <a href="/ledger" class="{{ 'active' if page == 'ledger' else '' }}">Ledger</a>
+      <a href="/credits" class="{{ 'active' if page == 'credits' else '' }}">Credits</a>
+    </nav>
+    <div class="main">
+      <div class="top">
+        <h1>{{ title }}</h1>
+        <span class="badge">{{ data_mode }} data</span>
+        <span class="badge mono">{{ credits_used }} / {{ credits_cap }} credits</span>
+        <button type="button" class="quiet" id="present">Presentation</button>
+      </div>
+      <div class="content">
+        {% block body %}{% endblock %}
+      </div>
+    </div>
+  </div>
+  <script>
+    const present = document.getElementById("present");
+    if (localStorage.getItem("present") === "1") document.body.classList.add("present");
+    present.addEventListener("click", () => {
+      document.body.classList.toggle("present");
+      localStorage.setItem("present", document.body.classList.contains("present") ? "1" : "0");
+    });
+  </script>
+</body>
+</html>

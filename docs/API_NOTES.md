@@ -152,4 +152,4 @@ Receiving mail, from the docs, three ways, all on the free plan:
 | Polling webhook | Not required. We fetch a queue through the Svix SDK | Available, free, more machinery than we need for a handful of replies |
 | List messages | Not required. `GET /v0/inboxes/{inbox_id}/messages` | This is the one that already returned 200. The demo poller uses it |
 
-`MAIL_ALLOWLIST` is empty, so nothing can be sent yet. Sending stays off until an address is on that list.
+`MAIL_ALLOWLIST` has one address. One send on 19 Dec returned 200 with a message id and a thread id, and the inbox list showed that message with the label `sent`. `MAIL_MODE` stays `mailpit`, so a normal case run still stays on this machine.

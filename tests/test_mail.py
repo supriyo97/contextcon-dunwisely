@@ -58,12 +58,44 @@ def test_allowlist_blocks_a_stranger_and_the_cap_blocks_the_second_send() -> Non
 
 
 def test_agentmail_does_not_send_when_the_allowlist_is_empty() -> None:
-    mailer = AgentMailMailer(allowlist=[])
+    def post(url, headers, payload):
+        del url, headers, payload
+        raise AssertionError("agentmail was called")
+
+    mailer = AgentMailMailer(allowlist=[], api_key="am_test", inbox_id="inbox@agentmail.to", post=post)
     try:
         mailer.send("case-1", SINK, "hi", "body")
         raise AssertionError("agentmail sent")
     except NotAllowlisted:
         pass
+
+
+def test_agentmail_posts_the_documented_send_body() -> None:
+    class Response:
+        status_code = 200
+
+        def json(self):
+            return {"message_id": "m1", "thread_id": "t1"}
+
+    seen = {}
+
+    def post(url, headers, payload):
+        seen["url"] = url
+        seen["auth"] = headers["Authorization"]
+        seen["payload"] = payload
+        return Response()
+
+    mailer = AgentMailMailer(
+        allowlist=["judge@ledgerline.test"],
+        api_key="am_test",
+        inbox_id="inbox@agentmail.to",
+        post=post,
+    )
+    result = mailer.send("case-C01", "judge@ledgerline.test", "Hi", "Body")
+    assert result == {"message_id": "m1", "thread_id": "t1"}
+    assert seen["url"] == "https://api.agentmail.to/v0/inboxes/inbox%40agentmail.to/messages/send"
+    assert seen["auth"] == "Bearer am_test"
+    assert seen["payload"] == {"to": "judge@ledgerline.test", "subject": "Hi", "text": "Body"}
 
 
 def test_a_bad_model_draft_falls_back_to_the_template() -> None:

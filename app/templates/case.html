@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block body %}
+<header class="casehead">
+  <h2>{{ company_name }}</h2>
+  <span class="muted mono">{{ domain }}</span>
+  <span class="mono">{{ mrr }}</span>
+  {% if decision %}
+  <span class="chip {{ tone }}">{{ case_label }}</span>
+  <span class="chip {{ status_tone }}">{{ status_label }}</span>
+  {% endif %}
+</header>
+{% if needs_human %}
+<div class="panel block" style="margin-bottom: 16px; border-color: #ebcfcf;">
+  A person has to approve before any email goes out. {{ reason }}
+</div>
+{% endif %}
+<div class="split">
+  <div class="left">
+    <div class="panel">
+      <div class="block">
+        <h3>What we found</h3>
+        {% if facts %}
+        <table>
+          <tbody>
+            {% for fact in facts %}
+            <tr>
+              <td class="mono">{{ fact.field }}</td>
+              <td>{{ fact.value }}</td>
+              <td class="muted mono">{{ fact.signal_id }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <p class="muted">No company facts were recorded.</p>
+        {% endif %}
+      </div>
+      <div class="block">
+        <h3>Decision</h3>
+        {% if decision %}
+        <p>{{ reason }}</p>
+        <p class="muted mono">{{ decision.rule_id }} · policy {{ decision.policy_version }}</p>
+        {% else %}
+        <p class="muted">This case has not been decided.</p>
+        {% endif %}
+      </div>
+      <div class="block">
+        <h3>Message</h3>
+        {% if message %}
+        <p class="mono">{{ message.subject }}</p>
+        <pre class="email">{{ message.body }}</pre>
+        {% else %}
+        <p class="muted">No email has been sent for this case.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="right">
+    <div class="panel block">
+      <h3>Agent activity</h3>
+      {% if activity %}
+      <ol class="steps">
+        {% for step in activity %}
+        <li>
+          <div>{{ step.summary }}</div>
+          <div class="muted mono">{{ step.node }} · {{ step.at }}</div>
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}
+      <p class="muted">Nothing has been recorded yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -7,6 +7,9 @@ setup:
 test:
 	.venv/bin/python -m pytest -q
 
+run:
+	.venv/bin/python -m uvicorn app.web:app --host 127.0.0.1 --port 8000
+
 probe:
 	.venv/bin/python -m app.p0_probe
 

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block body %}
+{% if rows %}
+<div class="panel">
+  <table>
+    <thead>
+      <tr>
+        <th>Company</th>
+        <th class="num">MRR</th>
+        <th>Case</th>
+        <th>Status</th>
+        <th>A person</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr class="{{ 'human' if row.needs_human else '' }}">
+        <td>
+          {% if row.case_id %}
+          <a href="/cases/{{ row.customer_id }}">{{ row.company_name }}</a>
+          {% else %}
+          {{ row.company_name }}
+          {% endif %}
+          <div class="muted mono">{{ row.company_domain }}</div>
+        </td>
+        <td class="num">{{ row.mrr }}</td>
+        <td>{% if row.case_type %}<span class="chip {{ row.tone }}">{{ row.case_label }}</span>{% else %}<span class="muted">Not opened</span>{% endif %}</td>
+        <td>{% if row.status %}<span class="chip {{ row.status_tone }}">{{ row.status_label }}</span>{% endif %}</td>
+        <td>{{ row.human_label }}</td>
+        <td>
+          {% if row.case_id %}
+          <a class="button quiet" href="/cases/{{ row.customer_id }}">Open</a>
+          {% else %}
+          <form method="post" action="/fail/{{ row.customer_id }}" onsubmit="this.querySelector('button').textContent='Checking the company…'">
+            <button type="submit">Fail payment</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="panel empty">No customers are loaded. The seed file is missing.</div>
+{% endif %}
+{% endblock %}

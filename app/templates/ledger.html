@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block body %}
+{% if entries %}
+<div class="panel">
+  <table>
+    <thead>
+      <tr>
+        <th>When</th>
+        <th>Case</th>
+        <th>Step</th>
+        <th>What happened</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for entry in entries %}
+      <tr>
+        <td class="mono">{{ entry.at }}</td>
+        <td><a href="/cases/{{ entry.customer_id }}">{{ entry.company_name }}</a></td>
+        <td class="mono">{{ entry.node }}</td>
+        <td>{{ entry.summary }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="panel empty">The ledger is empty. It fills when a payment fails.</div>
+{% endif %}
+{% endblock %}

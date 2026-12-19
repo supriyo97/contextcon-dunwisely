@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block body %}
+{% if messages %}
+<div class="panel">
+  {% for message in messages %}
+  <div class="block">
+    <div class="mono">{{ message.subject }}</div>
+    <div class="muted">{{ message.direction }} · {{ message.at }} · <a href="/cases/{{ message.customer_id }}">{{ message.company_name }}</a></div>
+    <pre class="email">{{ message.body }}</pre>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="panel empty">No email has been sent yet. Fail a payment on the Cases page.</div>
+{% endif %}
+{% endblock %}

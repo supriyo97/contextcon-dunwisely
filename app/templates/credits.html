@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="panel">
+  <div class="block">
+    <h3>Spent against the cap</h3>
+    <p class="mono">{{ report.core_total }} / {{ report.hard_cap }}</p>
+    <p class="muted">Saved lookups are not charged again. This is the live spend recorded today.</p>
+  </div>
+  <table>
+    <thead><tr><th>Bucket</th><th class="num">Credits</th></tr></thead>
+    <tbody>
+      {% for name, amount in report.by_bucket.items() %}
+      <tr><td class="mono">{{ name }}</td><td class="num">{{ amount }}</td></tr>
+      {% else %}
+      <tr><td colspan="2" class="muted">No credits have been spent.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <table>
+    <thead><tr><th>Endpoint</th><th class="num">Credits</th></tr></thead>
+    <tbody>
+      {% for name, amount in report.by_endpoint.items() %}
+      <tr><td class="mono">{{ name }}</td><td class="num">{{ amount }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

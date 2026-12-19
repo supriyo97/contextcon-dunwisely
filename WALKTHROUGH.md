@@ -77,7 +77,7 @@ Decisions: D-001, D-002, D-006, D-008.
 
 ### `llm.py`, `mail.py`, `cite.py`
 Job: write the email from the facts, check that every company or number has a source, and send it only to a local inbox or an allowlisted address.
-Key parts: `complete_json` tries the cache, then the primary model, then the backup. `check_citations` rejects a sentence that names the company or a number without `[S#]`, then one retry, then the plain template. `FakeMailer` is what tests use. `MailpitMailer` sends with SMTP to `localhost:1025` and reads `GET /api/v1/messages`. AgentMail does not send while the allowlist is empty.
+Key parts: `complete_json` tries the cache, then the primary model, then the backup. `check_citations` rejects a sentence that names the company or a number without `[S#]`, then one retry, then the plain template. `FakeMailer` is what tests use. `MailpitMailer` sends with SMTP to `localhost:1025` and reads `GET /api/v1/messages`. `AgentMailMailer` posts `to`, `subject`, and `text` to `/v0/inboxes/{inbox_id}/messages/send` only when the recipient is on the allowlist.
 Assumes: the model request is the one that already returned 200. The openai package is not installed. Mailpit is the Docker container `dunwisely-mailpit`. The local recipient is `inbox@ledgerline.test`, not a person.
 Non-obvious: the markers are removed before the send. The line "Intended for" names a job title, not where someone went. A sentence is allowed to say the contact moved on without a number. A stranger is refused before the daily cap is checked, so the reason stays "not on the allowlist".
 Decisions: D-001, D-004, D-012, D-015.

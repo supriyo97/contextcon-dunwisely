@@ -1,0 +1,199 @@
+/* IBM Plex, SIL Open Font License. Files from Fontsource. */
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("/static/fonts/ibm-plex-sans-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("/static/fonts/ibm-plex-sans-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("/static/fonts/ibm-plex-sans-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("/static/fonts/ibm-plex-mono-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --bg: #f6f6f3;
+  --surface: #ffffff;
+  --border: #d9dce1;
+  --text: #1c2430;
+  --muted: #5b6573;
+  --primary: #1b365d;
+  --success: #2f6b3f;
+  --warning: #8a5a12;
+  --danger: #9b2c2c;
+  --info: #2a6f7b;
+  --sans: "IBM Plex Sans", sans-serif;
+  --mono: "IBM Plex Mono", monospace;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+body.present { zoom: 1.25; }
+
+a { color: var(--primary); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.shell { display: flex; min-height: 100vh; }
+
+.side {
+  width: 220px;
+  flex: none;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 16px 0;
+}
+
+.brand {
+  padding: 0 16px 16px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.side a {
+  display: block;
+  padding: 8px 16px;
+  color: var(--text);
+}
+
+.side a.active {
+  background: var(--bg);
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.main { flex: 1; min-width: 0; }
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 24px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.top h1 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  flex: 1;
+}
+
+.badge, .chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 13px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.chip.success { color: var(--success); border-color: #c9ddcf; background: #f3f8f4; }
+.chip.warning { color: var(--warning); border-color: #ead9bf; background: #fbf7f1; }
+.chip.danger { color: var(--danger); border-color: #ebcfcf; background: #fbf4f4; }
+.chip.info { color: var(--info); border-color: #c9dfe2; background: #f3f8f8; }
+
+.content { padding: 24px; }
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+table { width: 100%; border-collapse: collapse; }
+
+th, td {
+  padding: 8px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+th {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+tr.human td:first-child { box-shadow: inset 3px 0 0 var(--danger); }
+
+.mono { font-family: var(--mono); font-size: 13px; }
+
+.muted { color: var(--muted); }
+
+button, .button {
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 500;
+  color: #fff;
+  background: var(--primary);
+  border: 1px solid var(--primary);
+  border-radius: 4px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+button.quiet, .button.quiet {
+  color: var(--primary);
+  background: var(--surface);
+}
+
+.split { display: flex; gap: 16px; align-items: flex-start; }
+.left { width: 55%; }
+.right { width: 45%; }
+
+.block { padding: 16px; }
+.block + .block { border-top: 1px solid var(--border); }
+
+h2 { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
+h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+
+.email {
+  white-space: pre-wrap;
+  font-family: var(--sans);
+  margin: 0;
+}
+
+.steps { list-style: none; margin: 0; padding: 0; }
+.steps li { padding: 8px 0; border-bottom: 1px solid var(--border); }
+.steps li:last-child { border-bottom: 0; }
+
+.empty { padding: 24px; color: var(--muted); }
+
+header.casehead { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+header.casehead h2 { font-size: 20px; margin: 0; }
