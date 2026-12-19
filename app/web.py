@@ -133,6 +133,24 @@ def _customers() -> list[dict]:
             "company_domain": row.get("company_domain") or "",
             "mrr_cents": int(row["mrr_cents"]),
         })
+    seen = {row["customer_id"] for row in rows}
+    path_db = _db()
+    if path_db.is_file():
+        conn = connect(path_db)
+        try:
+            for item in conn.execute(
+                "SELECT customer_id, company_name, company_domain, mrr_cents FROM customers"
+            ):
+                if item[0] in seen:
+                    continue
+                rows.append({
+                    "customer_id": item[0],
+                    "company_name": item[1],
+                    "company_domain": item[2] or "",
+                    "mrr_cents": int(item[3]),
+                })
+        finally:
+            conn.close()
     return rows
 
 
@@ -326,6 +344,79 @@ async def record_reply(customer_id: str, request: Request):
     if not text:
         raise HTTPException(status_code=400)
     return _continue(customer_id, {"reply": {"text": text}})
+
+
+def _judge_page(request: Request, **fields):
+    return templates.TemplateResponse(
+        request,
+        "judge.html",
+        {**_common("judge", "Judge mode"), "domain": "", "mrr": "", "email": "", "message": "", **fields},
+    )
+
+
+@app.get("/judge")
+def judge_form(request: Request):
+    return _judge_page(request)
+
+
+@app.post("/judge")
+async def judge_submit(request: Request):
+    from app.crustdata import get_client
+    from app.graph import load_customers, run_customer
+    from app.judge import clean_domain, customer_id_for, saved_company_name
+    from app.mail import open_mailer
+
+    data = parse_qs((await request.body()).decode())
+    domain = clean_domain((data.get("domain") or [""])[0])
+    email = (data.get("email") or [""])[0].strip()
+    mrr_raw = (data.get("mrr") or [""])[0].strip().replace(",", "").replace("$", "")
+    fields = {"domain": domain, "email": email, "mrr": mrr_raw}
+    if "." not in domain:
+        return _judge_page(request, message="Enter a company website, such as linear.app.", **fields)
+    if "@" not in email or " " in email:
+        return _judge_page(request, message="Enter an email address for this case only.", **fields)
+    try:
+        mrr_cents = 0 if not mrr_raw else int(round(float(mrr_raw) * 100))
+    except ValueError:
+        return _judge_page(request, message="The monthly amount should be a number.", **fields)
+    if mrr_cents < 0:
+        return _judge_page(request, message="The monthly amount cannot be negative.", **fields)
+    cfg = load_config()
+    if cfg["data_mode"] != "saved":
+        return _judge_page(request, message="Live lookups are off. Set DATA_MODE=saved.", **fields)
+    client = get_client()
+    try:
+        name = saved_company_name(client, domain)
+        if name is None:
+            return _judge_page(
+                request,
+                message="That website is not in the saved set. A live lookup would spend credits, so it was not run.",
+                **fields,
+            )
+        customer_id = customer_id_for(domain)
+        if customer_id in _cases():
+            return RedirectResponse(f"/cases/{customer_id}", status_code=303)
+        row = {
+            "customer_id": customer_id,
+            "company_name": name,
+            "company_domain": domain,
+            "mrr_cents": mrr_cents,
+            "source": "judge",
+            "allowlist": [email],
+        }
+        customers = load_customers()
+        customers[customer_id] = row
+        run_customer(
+            customer_id,
+            client=client,
+            db_path=_db(),
+            customers=customers,
+            mailer=open_mailer(),
+            complete=None,
+        )
+    finally:
+        client.close()
+    return RedirectResponse(f"/cases/{customer_id}", status_code=303)
 
 
 @app.post("/fail/{customer_id}")

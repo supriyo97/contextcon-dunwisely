@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="panel block">
+  <h2>Judge mode</h2>
+  <p class="muted">Type a company website. There is no billing contact on file. The case uses saved company data, so it does not spend credits. The note stays in the local mailbox.</p>
+  {% if message %}
+  <p>{{ message }}</p>
+  {% endif %}
+  <form method="post" action="/judge">
+    <label>Company website<br><input name="domain" value="{{ domain }}" required></label>
+    <label>Monthly amount, optional<br><input name="mrr" value="{{ mrr }}" inputmode="decimal"></label>
+    <label>Your email, for this case only<br><input name="email" value="{{ email }}" required></label>
+    <button type="submit">Open the case</button>
+  </form>
+</div>
+{% endblock %}

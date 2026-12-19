@@ -40,6 +40,12 @@ def template_email(state: dict, vendor: str) -> tuple[str, str]:
             _line(f"{named} still has someone in finance", signals.get("finance_owner.present")),
             f"If the card on file should be updated, reply to this note.\n\n{vendor}",
         ])
+    elif case_type == "CARD_ISSUE" and (signals.get("billing_contact.on_file") or {}).get("value") is False:
+        body = "\n\n".join([
+            _line(f"There is no billing contact on file for {named}", signals.get("company.name")),
+            _line(f"{named} still has someone in finance who can update the card", signals.get("finance_owner.present")),
+            vendor,
+        ])
     elif case_type == "CARD_ISSUE":
         body = "\n\n".join([
             _line(f"{named} is active, and the billing contact is still there", signals.get("company.status")),

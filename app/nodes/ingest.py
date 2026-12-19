@@ -49,7 +49,7 @@ def ingest(state: dict, row: dict, db_path) -> dict:
                 amount_cents=int(row["mrr_cents"]),
                 decline_code="card_declined",
                 occurred_at=utcnow(),
-                source="seed",
+                source=row.get("source") if row.get("source") in {"billing", "judge", "seed"} else "seed",
                 fresh=bool(state.get("fresh")),
             ),
         )
@@ -73,6 +73,8 @@ def ingest(state: dict, row: dict, db_path) -> dict:
         "company_name": row["company_name"],
         "company_domain": row["company_domain"],
         "contact_person_ref": row.get("contact_person_ref"),
+        "source": row.get("source") or "seed",
+        "allowlist": list(row.get("allowlist") or []),
         "mrr_cents": int(row["mrr_cents"]),
         "fresh": bool(state.get("fresh")),
         "company": {},

@@ -21,6 +21,8 @@ class CaseState(TypedDict, total=False):
     company_name: str
     company_domain: str
     contact_person_ref: str | None
+    source: str
+    allowlist: list
     mrr_cents: int
     fresh: bool
     company: dict

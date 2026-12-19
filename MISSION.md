@@ -6,7 +6,7 @@
 **Clock:** Sat 19 Dec 2026 · now 12:55 IST · features freeze 15:30 · dry run 16:15 · **submit 17:00** · top 6 at 17:45 if the video gets us there · T-4:05 to submit
 **Next deadlines:** 15:30 freeze · 16:15 laptop on the front screen · 17:00 form, or we are not judged
 **Sleep planned:** none.
-**Current block:** The console is at http://127.0.0.1:8000. A held case has Approve and Reject. A sent case has a reply box. `MAIL_MODE` is still `mailpit`. Freeze is 15:30. Judge mode is still unbuilt. The video stays. Do not run `seed.build_seed --run` again. Do not set `DATA_MODE` to live.
+**Current block:** Judge mode is at http://127.0.0.1:8000/judge. It uses saved companies and does not spend credits. `MAIL_MODE` is still `mailpit`. The video and README are still unbuilt. Do not run `seed.build_seed --run` again. Do not set `DATA_MODE` to live.
 **Current gate:** G2 passed for one company. Retool has current finance staff and former finance staff who are now elsewhere.
 **Blocked on:** nothing for the next code. `MAIL_ALLOWLIST` is empty, so real sends stay off until you name an address.
 **Main thread if we drift:** P0 saved responses, then seeds, then one sent email, then the video. Do not open Tremor.

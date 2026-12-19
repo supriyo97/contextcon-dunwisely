@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import smtplib
+import uuid
 from email.message import EmailMessage
 from urllib.parse import quote
 
@@ -45,9 +46,10 @@ class _Gate:
             return self.allowlist[0]
         return SINK
 
-    def check(self, to_email: str) -> None:
-        allowed = to_email in self.allowlist
-        local_sink = self.mode in {"fake", "mailpit"} and not self.allowlist and to_email == SINK
+    def check(self, to_email: str, extra: list[str] | None = None) -> None:
+        case_list = extra or []
+        allowed = to_email in self.allowlist or (self.mode in {"fake", "mailpit"} and to_email in case_list)
+        local_sink = self.mode in {"fake", "mailpit"} and not self.allowlist and not case_list and to_email == SINK
         if not allowed and not local_sink:
             raise NotAllowlisted(f"{to_email} is not on the allowlist.")
         if len(self.sent) >= self.cap:
@@ -58,8 +60,8 @@ class FakeMailer(_Gate):
     def __init__(self, allowlist: list[str] | None = None, cap: int = 50) -> None:
         super().__init__("fake", allowlist or [], cap)
 
-    def send(self, case_id: str, to_email: str, subject: str, body: str) -> dict:
-        self.check(to_email)
+    def send(self, case_id: str, to_email: str, subject: str, body: str, extra: list[str] | None = None) -> dict:
+        self.check(to_email, extra)
         message = {
             "message_id": f"{case_id}-{len(self.sent) + 1}",
             "thread_id": f"{case_id}@ledgerline.test",
@@ -83,19 +85,20 @@ class MailpitMailer(_Gate):
         self.port = int(port or "1025")
         self.api = api.rstrip("/")
 
-    def send(self, case_id: str, to_email: str, subject: str, body: str) -> dict:
-        self.check(to_email)
+    def send(self, case_id: str, to_email: str, subject: str, body: str, extra: list[str] | None = None) -> dict:
+        self.check(to_email, extra)
         message = EmailMessage()
         message["From"] = "Ledgerline <ledgerline@localhost>"
         message["To"] = to_email
         message["Subject"] = subject
-        message_id = f"<{case_id}@ledgerline.test>"
+        thread_id = f"<{case_id}@ledgerline.test>"
+        message_id = f"<{case_id}-{uuid.uuid4().hex[:8]}@ledgerline.test>"
         message["Message-ID"] = message_id
         message.set_content(body)
         with smtplib.SMTP(self.host, self.port, timeout=10) as smtp:
             smtp.send_message(message)
         self.sent.append({"to": to_email, "subject": subject})
-        return {"message_id": message_id, "thread_id": message_id}
+        return {"message_id": message_id, "thread_id": thread_id}
 
     def poll(self) -> list[dict]:
         # Confirmed from this Mailpit's OpenAPI: GET /api/v1/messages, field "messages".
@@ -135,8 +138,8 @@ class AgentMailMailer(_Gate):
         self.inbox_id = inbox_id
         self._post = post or _agentmail_post
 
-    def send(self, case_id: str, to_email: str, subject: str, body: str) -> dict:
-        del case_id
+    def send(self, case_id: str, to_email: str, subject: str, body: str, extra: list[str] | None = None) -> dict:
+        del case_id, extra
         self.check(to_email)
         if not self.api_key or not self.inbox_id:
             raise MailError("AgentMail is missing a key or an inbox.")

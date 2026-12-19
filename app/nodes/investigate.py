@@ -167,7 +167,7 @@ def investigate(state: dict, client: Crustdata) -> dict:
         trace.append("stop:after-news")
         return {"signals": signals, "trace": trace, "credits_used": credits, "budget_left": budget}
 
-    if not has_contact or not domain:
+    if not domain or (not has_contact and state.get("source") != "judge"):
         trace.append("stop:no-contact")
         return {"signals": signals, "trace": trace, "credits_used": credits, "budget_left": budget}
 
@@ -190,6 +190,8 @@ def investigate(state: dict, client: Crustdata) -> dict:
         credits += spent
         budget -= spent
         current_profiles = _profiles(current_body)
+        if state.get("source") == "judge" and not has_contact:
+            add("S-onfile", "billing_contact.on_file", False)
         add(
             "S-owner",
             "finance_owner.present",
@@ -203,7 +205,7 @@ def investigate(state: dict, client: Crustdata) -> dict:
         if owner and owner.get("contact_title"):
             add("S-role", "finance_owner.title", owner["contact_title"])
 
-    if not contact_checked:
+    if not contact_checked and has_contact:
         past_body, spent = _fetch(
             client,
             {**state, "budget_left": budget},

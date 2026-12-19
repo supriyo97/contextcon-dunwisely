@@ -2,7 +2,7 @@
 
 from app.cite import check_citations, strip_citations
 from app.llm import EmailDraft, LLM, LLMUnavailable
-from app.mail import AgentMailMailer, DailyCapReached, FakeMailer, NotAllowlisted, SINK
+from app.mail import AgentMailMailer, DailyCapReached, FakeMailer, MailpitMailer, NotAllowlisted, SINK
 from app.nodes.write import template_email, write
 
 
@@ -40,6 +40,29 @@ def test_template_passes_the_citation_check_and_hides_where_anyone_went() -> Non
     assert check_citations(body, {"S-company", "S-left", "S-owner", "S-role"}, "Retool") == []
     assert "moved on" in body
     assert "now at" not in body.lower()
+
+
+def test_a_second_note_for_the_same_case_gets_its_own_id(monkeypatch) -> None:
+    class Dummy:
+        def __init__(self, *args, **kwargs):
+            del args, kwargs
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            del args
+            return False
+
+        def send_message(self, message):
+            del message
+
+    monkeypatch.setattr("app.mail.smtplib.SMTP", Dummy)
+    mailer = MailpitMailer("localhost:1025", "http://localhost:8025", allowlist=["inbox@ledgerline.test"])
+    first = mailer.send("case-C01", "inbox@ledgerline.test", "Hi", "Body")
+    second = mailer.send("case-C01", "inbox@ledgerline.test", "Hi again", "Body")
+    assert first["message_id"] != second["message_id"]
+    assert first["thread_id"] == second["thread_id"] == "<case-C01@ledgerline.test>"
 
 
 def test_allowlist_blocks_a_stranger_and_the_cap_blocks_the_second_send() -> None:

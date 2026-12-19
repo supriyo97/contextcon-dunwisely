@@ -109,6 +109,16 @@ def decide(signals: list, company: dict, tremor: dict | None, customer, policy: 
             version,
         )
 
+    if value("billing_contact.on_file") is False and left is None and owner is True and status == "active":
+        return Decision(
+            "CARD_ISSUE",
+            "R6",
+            "There is no billing contact on file, and someone in finance is still at the company.",
+            ids("billing_contact.on_file", "finance_owner.present", "company.status"),
+            False,
+            version,
+        )
+
     if left is False and owner is True and status == "active":
         return Decision(
             "CARD_ISSUE",

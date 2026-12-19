@@ -31,10 +31,11 @@ def act(state: dict, mailer, db_path) -> dict:
         )
         trace.append("act:approval")
         return {"trace": trace, "draft": draft}
-    to_email = mailer.recipient()
+    extra = [item for item in (state.get("allowlist") or []) if item]
+    to_email = extra[0] if extra else mailer.recipient()
     draft["to_email"] = to_email
     try:
-        sent = mailer.send(case_id, to_email, draft.get("subject") or "", draft.get("rendered") or "")
+        sent = mailer.send(case_id, to_email, draft.get("subject") or "", draft.get("rendered") or "", extra=extra)
     except NotAllowlisted:
         _store(db_path, case_id, kind="email", status="blocked", draft=draft, to_email=to_email, blocked="not_allowlisted")
         trace.append("act:blocked")
@@ -84,6 +85,9 @@ def _store(db_path, case_id, *, kind, status, draft, to_email, blocked, thread_i
             ),
         )
         if status == "sent":
+            message_id = draft.get("message_id") or f"msg-{uuid.uuid4().hex[:8]}"
+            if conn.execute("SELECT 1 FROM messages WHERE message_id = ?", (message_id,)).fetchone():
+                message_id = f"msg-{uuid.uuid4().hex[:12]}"
             conn.execute(
                 """
                 INSERT INTO messages (
@@ -91,7 +95,7 @@ def _store(db_path, case_id, *, kind, status, draft, to_email, blocked, thread_i
                 ) VALUES (?, ?, 'out', ?, ?, ?, ?, ?, ?)
                 """,
                 (
-                    draft.get("message_id") or f"msg-{uuid.uuid4().hex[:8]}",
+                    message_id,
                     case_id,
                     "ledgerline@localhost",
                     to_email,

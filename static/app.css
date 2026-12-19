@@ -195,6 +195,17 @@ h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
 
 .empty { padding: 24px; color: var(--muted); }
 
+form label { display: block; margin: 12px 0; }
+form input {
+  width: 100%;
+  max-width: 420px;
+  margin-top: 4px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font: inherit;
+}
+
 textarea {
   width: 100%;
   margin: 8px 0;
