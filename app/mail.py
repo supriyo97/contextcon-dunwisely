@@ -181,6 +181,8 @@ class AgentMailMailer(_Gate):
                 "message_id": item.get("message_id"),
                 "subject": item.get("subject"),
                 "labels": item.get("labels") or [],
+                "from": item.get("from") or "",
+                "text": item.get("text") or item.get("preview") or "",
             })
         return found
 

@@ -43,10 +43,16 @@ def decide(signals: list, company: dict, tremor: dict | None, customer, policy: 
     cutoff = float(policy["identify_min_confidence"])
     weak_match = matches != 1 or confidence is None or float(confidence) < cutoff
     if weak_match:
+        if matches > 1:
+            reason = f"{matches} companies matched, so this is not one company."
+        elif matches == 0:
+            reason = "No company matched."
+        else:
+            reason = "The company match is below the confidence cutoff."
         return Decision(
             "UNVERIFIABLE",
             "R1",
-            "The company match is missing, ambiguous, or below the confidence cutoff.",
+            reason,
             ids("company.match_count", "company.confidence"),
             True,
             version,

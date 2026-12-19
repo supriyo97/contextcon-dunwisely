@@ -42,7 +42,11 @@ def resolve(state: dict, client: Crustdata) -> dict:
         found = client.find_saved("/company/identify", match)
     elif not _within_budget(client, state, "/company/identify", live_body):
         trace.append("budget:identify")
-        return {"company": {"match_count": 0, "confidence": None}, "trace": trace}
+        return {
+            "company": {"match_count": 0, "confidence": None},
+            "signals": _match_signals(state, 0, None),
+            "trace": trace,
+        }
     else:
         if domain:
             body, meta = client.identify_company(domain=domain, fresh=bool(state.get("fresh")))
@@ -52,7 +56,11 @@ def resolve(state: dict, client: Crustdata) -> dict:
 
     trace.append("identify")
     if found is None:
-        return {"company": {"match_count": 0, "confidence": None}, "trace": trace}
+        return {
+            "company": {"match_count": 0, "confidence": None},
+            "signals": _match_signals(state, 0, None),
+            "trace": trace,
+        }
     body, meta = found
     item = _item(body, key) or {}
     matches = item.get("matches") if isinstance(item.get("matches"), list) else []
@@ -62,7 +70,19 @@ def resolve(state: dict, client: Crustdata) -> dict:
     spent = float(meta.get("credits") or 0)
     return {
         "company": {"match_count": len(matches), "confidence": confidence},
+        "signals": _match_signals(state, len(matches), confidence),
         "credits_used": float(state.get("credits_used") or 0) + spent,
         "budget_left": float(state.get("budget_left") or 0) - spent,
         "trace": trace,
     }
+
+
+def _match_signals(state: dict, matches: int, confidence) -> list:
+    signals = [
+        signal for signal in (state.get("signals") or [])
+        if signal.get("field") not in {"company.match_count", "company.confidence"}
+    ]
+    signals.append({"signal_id": "S-matches", "field": "company.match_count", "value": matches})
+    if confidence is not None:
+        signals.append({"signal_id": "S-confidence", "field": "company.confidence", "value": confidence})
+    return signals

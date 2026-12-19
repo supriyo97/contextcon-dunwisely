@@ -1,94 +1,138 @@
 {% extends "base.html" %}
 {% block body %}
 <header class="casehead">
-  <h2>{{ company_name }}</h2>
-  <span class="muted mono">{{ domain }}</span>
-  <span class="mono">{{ mrr }}</span>
-  {% if decision %}
-  <span class="chip {{ tone }}">{{ case_label }}</span>
-  <span class="chip {{ status_tone }}">{{ status_label }}</span>
-  {% endif %}
+  <div>
+    <h2>{{ company_name }}</h2>
+    <div class="muted mono">{{ domain }}</div>
+  </div>
+  <div class="case-meta">
+    <span class="mrr">{{ mrr }}</span>
+    {% if decision %}
+    <span class="chip {{ tone }}">{{ case_label }}</span>
+    <span class="chip {{ status_tone }}">{{ status_label }}</span>
+    {% endif %}
+  </div>
 </header>
-{% if needs_human %}
-<div class="panel block" style="margin-bottom: 16px; border-color: #ebcfcf;">
-  A person has to approve before any email goes out. {{ reason }}
-  <form method="post" action="/cases/{{ customer_id }}/approve" class="actions">
-    <button type="submit">Approve</button>
-  </form>
-  <form method="post" action="/cases/{{ customer_id }}/reject" class="actions">
-    <button type="submit" class="quiet">Reject</button>
-  </form>
+
+{% if status == 'closed' %}
+<p class="note">This case is closed.</p>
+{% elif status == 'escalated' %}
+<p class="note">This case was handed to a person. Nothing further is sent.</p>
+{% elif status == 'needs_human' %}
+<div class="callout danger">
+  <div class="callout-copy">
+    {% if message %}
+    A reply needs a person. The note already sent stays as it is. Approving closes the case.
+    {% elif decision.case_type == 'DISTRESS' %}
+    A person has to approve before any email goes out. {{ reason }} Approve sends the held note. Reject sends nothing.
+    {% else %}
+    A person has to decide. {{ reason }} No email is sent either way.
+    {% endif %}
+  </div>
+  <div class="row-actions">
+    <form method="post" action="/cases/{{ customer_id }}/approve" class="actions">
+      <button type="submit">Approve</button>
+    </form>
+    <form method="post" action="/cases/{{ customer_id }}/reject" class="actions">
+      <button type="submit" class="quiet">Reject</button>
+    </form>
+  </div>
 </div>
 {% elif status == 'waiting' %}
-<div class="panel block" style="margin-bottom: 16px;">
+<div class="callout info">
   <h3>What did they reply?</h3>
-  <form method="post" action="/cases/{{ customer_id }}/reply">
-    <textarea name="text" rows="3" required></textarea>
+  <form class="reply" method="post" action="/cases/{{ customer_id }}/reply">
+    <textarea name="text" rows="2" required placeholder="Paste what they wrote"></textarea>
     <button type="submit">Record the reply</button>
   </form>
 </div>
-{% elif status == 'closed' %}
-<p class="muted">This case is closed.</p>
-{% elif status == 'escalated' %}
-<p class="muted">This case was handed to a person.</p>
 {% endif %}
+
+{% set looped = stages[8].on or (message and 'A reply asked us to write to you' in message.body) %}
+<p class="outcome">{{ outcome }}</p>
+<div class="flowmap" data-case="{{ customer_id }}">
+  <ol class="flowrow">
+    {% for stage in stages[:5] %}
+    <li class="stage {{ stage.tone }} {{ 'skip' if stage.skip else ('on' if stage.on else 'off') }} {{ 'now' if stage.current else '' }}" data-name="{{ stage.name }}" data-line="{{ stage.line }}">
+      <div class="stage-num">{% if stage.current %}Now{% elif stage.on %}Done{% else %}{{ stage.num }}{% endif %}</div>
+      <div class="stage-name">{{ stage.name }}</div>
+      <div class="stage-line">{{ stage.line }}</div>
+    </li>
+    {% endfor %}
+  </ol>
+  <ol class="flowrow">
+    {% for stage in stages[5:] %}
+    {% set reached = stage.on or (looped and stage.name == 'Follow up') %}
+    <li class="stage {{ stage.tone }} {{ 'skip' if stage.skip else ('on' if reached else 'off') }} {{ 'now' if stage.current else '' }}" data-name="{{ stage.name }}" data-line="{{ stage.line }}">
+      <div class="stage-num">{% if stage.current %}Now{% elif reached %}Done{% else %}{{ stage.num }}{% endif %}</div>
+      <div class="stage-name">{{ stage.name }}</div>
+      <div class="stage-line">{{ stage.line }}</div>
+    </li>
+    {% endfor %}
+  </ol>
+</div>
+<p class="loop-line {{ 'live' if looped else '' }}">
+  {% if looped %}
+  This case looped. The reply sent the agent back to Write, then Act, then Wait.
+  {% else %}
+  A reply can loop. Follow up goes back to Write, then Act, then Wait.
+  {% endif %}
+</p>
+
+<div class="reading">
+  {% if message %}
+  <div class="letter">
+    <div class="letter-top mono">{{ message.subject }}</div>
+    <pre class="email">{{ message.body }}</pre>
+  </div>
+  {% elif draft %}
+  <div class="letter">
+    <div class="letter-top">Held. Not sent. <span class="mono">{{ draft.subject }}</span></div>
+    <pre class="email">{{ draft.body }}</pre>
+  </div>
+  {% else %}
+  <p class="muted">No email has been sent for this case.</p>
+  {% endif %}
+  <div class="decision">
+    <h3>Decision</h3>
+    {% if decision %}
+    <p>{{ reason }}</p>
+    <p class="rule"><span class="chip">{{ decision.rule_id }}</span> <span class="muted mono">policy {{ decision.policy_version }}</span></p>
+    {% else %}
+    <p class="muted">This case has not been decided.</p>
+    {% endif %}
+  </div>
+</div>
 <div class="split">
-  <div class="left">
-    <div class="panel">
-      <div class="block">
-        <h3>What we found</h3>
-        {% if facts %}
-        <table>
-          <tbody>
-            {% for fact in facts %}
-            <tr>
-              <td class="mono">{{ fact.field }}</td>
-              <td>{{ fact.value }}</td>
-              <td class="muted mono">{{ fact.signal_id }}</td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-        {% else %}
-        <p class="muted">No company facts were recorded.</p>
-        {% endif %}
-      </div>
-      <div class="block">
-        <h3>Decision</h3>
-        {% if decision %}
-        <p>{{ reason }}</p>
-        <p class="muted mono">{{ decision.rule_id }} · policy {{ decision.policy_version }}</p>
-        {% else %}
-        <p class="muted">This case has not been decided.</p>
-        {% endif %}
-      </div>
-      <div class="block">
-        <h3>Message</h3>
-        {% if message %}
-        <p class="mono">{{ message.subject }}</p>
-        <pre class="email">{{ message.body }}</pre>
-        {% else %}
-        <p class="muted">No email has been sent for this case.</p>
-        {% endif %}
-      </div>
-    </div>
-  </div>
-  <div class="right">
-    <div class="panel block">
-      <h3>Agent activity</h3>
-      {% if activity %}
-      <ol class="steps">
-        {% for step in activity %}
-        <li>
-          <div>{{ step.summary }}</div>
-          <div class="muted mono">{{ step.node }} · {{ step.at }}</div>
-        </li>
+  <section>
+    <h3>What we found</h3>
+    {% if facts %}
+    <table class="facts">
+      <tbody>
+        {% for fact in facts %}
+        <tr>
+          <td>{{ fact.label }}</td>
+          <td>{{ fact.value }}</td>
+          <td class="muted mono">{{ fact.signal_id }}</td>
+        </tr>
         {% endfor %}
-      </ol>
-      {% else %}
-      <p class="muted">Nothing has been recorded yet.</p>
-      {% endif %}
-    </div>
-  </div>
+      </tbody>
+    </table>
+    {% else %}
+    <p class="muted">No company facts were recorded.</p>
+    {% endif %}
+  </section>
+  <section>
+    <h3>What the agent did</h3>
+    {% if flow %}
+    <ol class="log">
+      {% for step in flow %}
+      <li class="{{ 'now' if loop.last else '' }}">{{ step }}</li>
+      {% endfor %}
+    </ol>
+    {% else %}
+    <p class="muted">Nothing has been recorded yet.</p>
+    {% endif %}
+  </section>
 </div>
 {% endblock %}

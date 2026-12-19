@@ -23,6 +23,7 @@ def test_many_matches_are_unverifiable_even_at_full_confidence() -> None:
     assert decision.case_type == "UNVERIFIABLE"
     assert decision.rule_id == "R1"
     assert decision.needs_human is True
+    assert "25 companies matched" in decision.reason
 
 
 def test_low_confidence_is_unverifiable() -> None:

@@ -123,3 +123,11 @@ Rejected: a webhook they POST to us. We would need a tunnel, and the tunnel is a
 Cost: A reply that arrives between two polls waits a few seconds. The demo can spare that.
 Breaks: If list stops returning new mail, the polling webhook is the next thing to try, not a public tunnel.
 Defense: "We list the inbox. A webhook would need an address on the internet, and the laptop does not have one."
+
+### D-016 — The demo screen is not locked to the first visual rules
+Context: Section 9 and the builder skill required a 6px radius, borders instead of shadows, a sidebar, and a credits badge. On the hall screen that read as two bars and a spreadsheet.
+Chose: Keep the server-rendered pages. One top bar. Cases that need a person are cards, and the agent path is one row. Shadows and a larger radius are allowed. No emoji, no "AI" badge, no contact names, and no stylesheet loaded from a CDN.
+Rejected: rewriting the console as a React app this afternoon. The cases already run, and a new app would miss the dry run.
+Cost: The first mock in section 9 no longer describes the screen.
+Breaks: A later pass that "restores section 9" will put the sidebar and the credit counter back.
+Defense: "The screen shows who I have to answer, and what the agent already did."

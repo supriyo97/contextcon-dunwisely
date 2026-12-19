@@ -3,37 +3,89 @@
 <head>
   <meta charset="utf-8">
   <title>{{ title }} · Dunwisely</title>
-  <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="/static/app.css?v=11">
+  <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
 </head>
 <body>
-  <div class="shell">
-    <nav class="side">
-      <div class="brand">Dunwisely</div>
+  <header class="top">
+    <a class="brand" href="/">
+      <img class="brand-logo" src="/static/logo.svg" alt="">
+      <span class="brand-name">Dunwisely</span>
+    </a>
+    <nav class="nav">
       <a href="/" class="{{ 'active' if page == 'cases' else '' }}">Cases</a>
       <a href="/judge" class="{{ 'active' if page == 'judge' else '' }}">Judge mode</a>
-      <a href="/inbox" class="{{ 'active' if page == 'inbox' else '' }}">Inbox</a>
-      <a href="/ledger" class="{{ 'active' if page == 'ledger' else '' }}">Ledger</a>
-      <a href="/credits" class="{{ 'active' if page == 'credits' else '' }}">Credits</a>
     </nav>
-    <div class="main">
-      <div class="top">
-        <h1>{{ title }}</h1>
-        <span class="badge">{{ data_mode }} data</span>
-        <span class="badge mono">{{ credits_used }} / {{ credits_cap }} credits</span>
-        <button type="button" class="quiet" id="present">Presentation</button>
-      </div>
-      <div class="content">
-        {% block body %}{% endblock %}
-      </div>
+    <div class="top-meta">
+      <span class="badge">{{ data_mode }} data</span>
     </div>
+  </header>
+  <div class="workspace">
+    {% if rows is defined %}
+    <aside class="queue">
+      {% if rows %}
+      <div class="filters" role="tablist">
+        <button type="button" class="on" data-filter="all">All</button>
+        <button type="button" data-filter="needs_human">Needs a person</button>
+        <button type="button" data-filter="waiting">Waiting</button>
+        <button type="button" data-filter="closed">Closed</button>
+      </div>
+      <div class="qlist">
+        {% for row in rows %}
+        {% if row.case_id %}
+        <a class="qrow {{ 'hold' if row.needs_human else '' }} {{ 'current' if row.customer_id == selected else '' }}" data-status="{{ 'closed' if row.status in ['closed', 'escalated'] else (row.status or 'ready') }}" href="/cases/{{ row.customer_id }}">
+          <span class="qname">{{ row.company_name }}</span>
+          <span class="qmoney">{{ row.mrr }}</span>
+          <span class="qmeta">{{ row.case_label or "Not opened" }}</span>
+          <span class="qmeta qstatus">{{ row.status_label or "Ready" }}</span>
+        </a>
+        {% else %}
+        <div class="qrow" data-status="ready">
+          <span class="qname">{{ row.company_name }}</span>
+          <span class="qmoney">{{ row.mrr }}</span>
+          <form method="post" action="/fail/{{ row.customer_id }}" onsubmit="this.querySelector('button').textContent='Checking the company…'">
+            <button type="submit">Fail payment</button>
+          </form>
+        </div>
+        {% endif %}
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="muted">No customers are loaded. The seed file is missing.</p>
+      {% endif %}
+    </aside>
+    {% endif %}
+    <main class="sheet">
+      {% block body %}{% endblock %}
+    </main>
   </div>
   <script>
-    const present = document.getElementById("present");
-    if (localStorage.getItem("present") === "1") document.body.classList.add("present");
-    present.addEventListener("click", () => {
-      document.body.classList.toggle("present");
-      localStorage.setItem("present", document.body.classList.contains("present") ? "1" : "0");
+    document.querySelectorAll("[data-filter]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const filter = button.dataset.filter;
+        document.querySelectorAll("[data-filter]").forEach((item) => {
+          item.classList.toggle("on", item === button);
+        });
+        document.querySelectorAll(".qrow[data-status]").forEach((row) => {
+          row.hidden = filter !== "all" && row.dataset.status !== filter;
+        });
+      });
     });
+    const map = document.querySelector(".flowmap");
+    const params = new URLSearchParams(window.location.search);
+    if (map && params.get("run") === "1") {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const nodes = [...map.querySelectorAll(".stage.on, .stage.now")];
+      if (!reduce && nodes.length) {
+        nodes.forEach((node) => node.classList.add("waitplay"));
+        nodes.forEach((node, index) => {
+          window.setTimeout(() => node.classList.remove("waitplay"), 520 * (index + 1));
+        });
+      }
+      params.delete("run");
+      const next = params.toString();
+      window.history.replaceState({}, "", window.location.pathname + (next ? "?" + next : ""));
+    }
   </script>
 </body>
 </html>

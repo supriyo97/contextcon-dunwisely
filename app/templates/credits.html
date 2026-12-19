@@ -3,8 +3,8 @@
 <div class="panel">
   <div class="block">
     <h3>Spent against the cap</h3>
-    <p class="mono">{{ report.core_total }} / {{ report.hard_cap }}</p>
-    <p class="muted">Saved lookups are not charged again. This is the live spend recorded today.</p>
+    <p class="stat"><span class="stat-num">{{ report.core_total }}</span> <span class="muted">of {{ '{:,.0f}'.format(report.hard_cap) }}</span></p>
+    <p class="muted">A repeated lookup is not charged again. This is the live spend recorded today.</p>
   </div>
   <table>
     <thead><tr><th>Bucket</th><th class="num">Credits</th></tr></thead>
@@ -20,7 +20,15 @@
     <thead><tr><th>Endpoint</th><th class="num">Credits</th></tr></thead>
     <tbody>
       {% for name, amount in report.by_endpoint.items() %}
-      <tr><td class="mono">{{ name }}</td><td class="num">{{ amount }}</td></tr>
+      <tr>
+        <td class="mono">{{ name }}</td>
+        <td class="num">
+          {% if report.core_total %}
+          <span class="bar" aria-hidden="true"><span style="width: {{ (amount / report.core_total * 100)|round(1) }}%"></span></span>
+          {% endif %}
+          {{ amount }}
+        </td>
+      </tr>
       {% endfor %}
     </tbody>
   </table>

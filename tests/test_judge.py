@@ -8,7 +8,7 @@ from app.config import ROOT
 from app.credits import Ledger
 from app.crustdata import Crustdata
 from app.graph import load_customers, run_customer
-from app.judge import clean_domain, customer_id_for, saved_company_name
+from app.judge import clean_domain, company_name_from_identify, customer_id_for, saved_company_name
 from app.mail import FakeMailer
 
 CUSTOMERS = ROOT / "saved" / "private" / "customers.json"
@@ -28,6 +28,22 @@ def _client(tmp_path: Path) -> Crustdata:
 def test_a_website_is_reduced_to_a_domain() -> None:
     assert clean_domain("https://www.Webflow.com/about") == "webflow.com"
     assert customer_id_for("webflow.com") == "J-webflow-com"
+
+
+def test_a_live_judge_lookup_needs_exactly_one_company() -> None:
+    one = [{
+        "matched_on": "webflow.com",
+        "matches": [{"company_data": {"basic_info": {"name": "Webflow"}}}],
+    }]
+    two = [{
+        "matched_on": "apex.com",
+        "matches": [
+            {"company_data": {"basic_info": {"name": "Apex One"}}},
+            {"company_data": {"basic_info": {"name": "Apex Two"}}},
+        ],
+    }]
+    assert company_name_from_identify(one, "webflow.com") == "Webflow"
+    assert company_name_from_identify(two, "apex.com") is None
 
 
 @pytest.mark.skipif(not CUSTOMERS.is_file(), reason="the customer file stays on this machine")

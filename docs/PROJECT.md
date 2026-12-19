@@ -164,59 +164,26 @@ Web search returns text. The LLM extracts `{event: shutdown|acquired|layoffs|non
 
 ---
 
-## 9. UI and UX: mature, not AI-generated
+## 9. UI and UX
 
-The console should look like a calm, serious finance operations tool.
+Revised 19 Dec 2026, D-016. The first version of this section locked the console to a sidebar, a 6px radius, and borders instead of shadows. That lock is retired. The screen is for a hall demo: who needs a person, and what to do.
 
-**Do not:**
-- Gradients, glows, glass effects, neon or purple-blue "AI" palettes
-- Emoji, sparkle icons, "AI-powered" badges
-- Heavy shadows, rounded corners above 6px, generic component-kit looks
-- Exclamation marks, chatty copy, spinners without text
+The pages stay server-rendered (FastAPI and Jinja). Styling is compiled Tailwind plus the rules in `static/src/in.css`. A small local script may filter the queue and open a row. Do not add a single-page app or load a stylesheet from a CDN. The hall wifi is not part of the demo.
 
-**Typography:**
-- IBM Plex Sans (interface) and IBM Plex Mono (IDs, field paths, ledger), self-hosted in `static/fonts/`
-- Sizes 13 / 14 / 16 / 20 / 24 px. Body 14px, line height 1.5. Weights 400, 500, 600
-- Numbers right-aligned with `tabular-nums`
+**Still do not:**
+- Emoji, sparkle icons, or an "AI-powered" badge
+- A second navigation bar, a credit counter, or a second timeline of the same steps
+- Contact names on screen
 
-**Colours:**
+**Do:**
+- One top bar: wordmark, Cases, Judge mode, saved-data badge
+- Cases that need a person are large cards. Everything else is a quieter list. Filters switch the list without a reload
+- On a case, the decision and the button sit together, then one step row, then the email
+- Shadows and corners above 6px are allowed. Colour marks the current step and the cases waiting on a person
+- IBM Plex Sans and IBM Plex Mono, self-hosted. Amounts use tabular numbers
+- Empty: a plain sentence. Loading: the button reads "Checking the company…". Error: what happened and what to do next. Never a stack trace
 
-| Token | Hex | Use |
-|---|---|---|
-| `--bg` | `#F6F6F3` | Page |
-| `--surface` | `#FFFFFF` | Panels, tables |
-| `--border` | `#D9DCE1` | 1px borders |
-| `--text` | `#1C2430` | Main text |
-| `--muted` | `#5B6573` | Secondary text |
-| `--primary` | `#1B365D` | Navy: header, primary buttons, links |
-| `--success` | `#2F6B3F` | Sent, recovered |
-| `--warning` | `#8A5A12` | Distress |
-| `--danger` | `#9B2C2C` | Dead, needs a human |
-| `--info` | `#2A6F7B` | Waiting, running |
-
-Status labels use a light tint background, dark text, a 1px border and a 4px radius. Separate things with borders and spacing, not shadows. Spacing scale: 4 / 8 / 12 / 16 / 24 / 32.
-
-**Layout:**
-- Left sidebar (220px): Cases, Judge mode, Inbox, Ledger, Credits, and Model (only if Tremor is on)
-- Top bar: product name, a **Live / Saved data** badge, credits used today versus the cap, and a Presentation mode toggle (125% text, masked names)
-
-**Screens:**
-- **Cases:** table of company, MRR, case type, status, needs human, credits, last update. Sorted by priority. "Fail payment" button per seeded customer. Rows needing a human have a left border in `--danger`.
-- **Case detail:**
-  - Header: company, domain, MRR, case type, status, approval banner
-  - Left (55%): *What we found* (fact, value, source link or field path, observed time, credits); *Decision* (rule and one plain sentence); *Message* (email with citation markers that highlight the matching fact on hover)
-  - Right (45%): *Agent activity*, a live timeline of steps with time, duration and credits; buttons Approve, Edit and send, Hand to a human
-- **Judge mode:** inputs for company website, MRR (optional) and "Your email, to play the finance contact". Submitting opens the live case.
-- **Inbox:** threads per case, sent and received.
-- **Ledger:** append-only list, filterable by case.
-- **Credits:** spent by phase and endpoint, against the caps.
-
-**Every screen has three states:**
-- Empty: a plain sentence about what will appear
-- Loading: "Checking the company…" with a quiet progress bar
-- Error: what happened and what to do next. Never a stack trace
-
-**Copy:** sentence case, plain words, relative times within the hour, amounts with currency and separators.
+**Copy:** sentence case, plain words, amounts with currency and separators.
 
 ---
 

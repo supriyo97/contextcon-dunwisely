@@ -153,7 +153,7 @@ def investigate(state: dict, client: Crustdata) -> dict:
             {**state, "budget_left": budget},
             "/web/search/live",
             lambda sent, name=name: name.lower() in str(sent.get("query") or "").lower() and "shut" in str(sent.get("query") or "").lower(),
-            {"body": {"query": f"{name} shut down", "page": 1}, "call": lambda: client.web_search(f"{name} shut down")},
+            {"body": {"query": f"{name} shut down", "page": 1}, "call": lambda: client.web_search(f"{name} shut down", fresh=bool(state.get("fresh")))},
         )
         if web == "blocked":
             trace.append("budget:web")

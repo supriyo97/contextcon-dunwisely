@@ -99,7 +99,10 @@ def build_graph(checkpointer, client: Crustdata, db_path, customers: dict[str, d
         return close_case(state, db_path)
 
     def after_decide(state: dict) -> str:
-        if (state.get("decision") or {}).get("needs_human"):
+        decision = state.get("decision") or {}
+        if decision.get("needs_human") and decision.get("case_type") == "DISTRESS":
+            return "write"
+        if decision.get("needs_human"):
             return "hold"
         return "write"
 
@@ -145,13 +148,13 @@ def build_graph(checkpointer, client: Crustdata, db_path, customers: dict[str, d
     return graph.compile(checkpointer=checkpointer)
 
 
-def run_customer(customer_id: str, *, client: Crustdata, db_path, customers: dict[str, dict], mailer=None, complete=None, vendor: str = "Ledgerline (demo vendor)"):
+def run_customer(customer_id: str, *, client: Crustdata, db_path, customers: dict[str, dict], mailer=None, complete=None, vendor: str = "Ledgerline (demo vendor)", fresh: bool = False):
     case_id = f"case-{customer_id}"
     config = {"configurable": {"thread_id": case_id}}
     with SqliteSaver.from_conn_string(str(db_path)) as saver:
         graph = build_graph(saver, client, db_path, customers, mailer=mailer, complete=complete, vendor=vendor)
         try:
-            result = graph.invoke({"customer_id": customer_id, "fresh": False}, config)
+            result = graph.invoke({"customer_id": customer_id, "fresh": fresh}, config)
         except GraphInterrupt:
             result = graph.get_state(config).values
     return result
@@ -222,6 +225,21 @@ def resume_case(customer_id: str, payload: dict, *, client: Crustdata, db_path, 
             return graph.invoke(Command(resume=payload), config)
         except GraphInterrupt:
             return graph.get_state(config).values
+
+
+def case_trace(customer_id: str, *, db_path, customers: dict[str, dict]) -> list[str]:
+    """The steps already stored for this case. Does not run the case again."""
+    from app.crustdata import get_client
+
+    client = get_client()
+    try:
+        config = {"configurable": {"thread_id": f"case-{customer_id}"}}
+        with SqliteSaver.from_conn_string(str(db_path)) as saver:
+            graph = build_graph(saver, client, db_path, customers)
+            values = graph.get_state(config).values or {}
+        return list(values.get("trace") or [])
+    finally:
+        client.close()
 
 
 def format_result(result: dict) -> str:

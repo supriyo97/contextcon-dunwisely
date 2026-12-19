@@ -111,6 +111,21 @@ def _when(value: str) -> str:
     return moment.astimezone(IST).strftime("%H:%M")
 
 
+FACT_LABELS = {
+    "company.match_count": "Companies matched",
+    "company.confidence": "Match confidence",
+    "company.status": "Company status",
+    "company.growth_6m": "Headcount change, six months",
+    "company.acquired": "Acquired",
+    "company.name": "Company",
+    "news.event": "News",
+    "contact.left": "Billing contact has left",
+    "finance_owner.present": "Someone in finance is still there",
+    "finance_owner.title": "Finance role",
+    "billing_contact.on_file": "Billing contact on file",
+}
+
+
 def _show(field: str, value) -> str:
     if isinstance(value, bool):
         return "yes" if value else "no"
@@ -183,7 +198,7 @@ def _case_rows() -> list[dict]:
         label, tone = CASE_LABELS.get(case_type, (case_type or "", "info"))
         status = case.get("status")
         status_label, status_tone = STATUS_LABELS.get(status, (status or "", "info"))
-        needs_human = bool(decision.get("needs_human"))
+        needs_human = status == "needs_human"
         rows.append({
             **customer,
             "mrr": _money(customer["mrr_cents"]),
@@ -201,7 +216,19 @@ def _case_rows() -> list[dict]:
     return rows
 
 
-def _facts(customer_id: str) -> list[dict]:
+def _flow(customer_id: str, status: str, case_type: str, decision_label: str = "") -> tuple[list[str], list[dict], str]:
+    from app.flow import describe, outcome, stages
+    from app.graph import case_trace, load_customers
+
+    trace = case_trace(customer_id, db_path=_db(), customers=load_customers())
+    return (
+        describe(trace, status=status, case_type=case_type),
+        stages(trace, status=status, case_type=case_type, decision_label=decision_label),
+        outcome(trace, status=status, case_type=case_type),
+    )
+
+
+def _snapshot(customer_id: str) -> dict:
     from langgraph.checkpoint.sqlite import SqliteSaver
 
     from app.crustdata import get_client
@@ -214,14 +241,61 @@ def _facts(customer_id: str) -> list[dict]:
             snapshot = graph.get_state({"configurable": {"thread_id": f"case-{customer_id}"}})
     finally:
         client.close()
+    return dict(snapshot.values or {})
+
+
+def _facts(customer_id: str) -> list[dict]:
+    values = _snapshot(customer_id)
     facts = []
-    for signal in (snapshot.values or {}).get("signals") or []:
+    seen = set()
+    for signal in values.get("signals") or []:
+        field = signal.get("field") or ""
+        seen.add(field)
         facts.append({
-            "field": signal.get("field") or "",
-            "value": _show(signal.get("field") or "", signal.get("value")),
+            "label": FACT_LABELS.get(field, field),
+            "field": field,
+            "value": _show(field, signal.get("value")),
             "signal_id": signal.get("signal_id") or "",
         })
+    company = values.get("company") or {}
+    if "company.match_count" not in seen and company.get("match_count") is not None:
+        facts.insert(0, {
+            "label": FACT_LABELS["company.match_count"],
+            "field": "company.match_count",
+            "value": _show("company.match_count", company.get("match_count")),
+            "signal_id": "S-matches",
+        })
+    if "company.confidence" not in seen and company.get("confidence") is not None:
+        facts.insert(1 if facts else 0, {
+            "label": FACT_LABELS["company.confidence"],
+            "field": "company.confidence",
+            "value": _show("company.confidence", company.get("confidence")),
+            "signal_id": "S-confidence",
+        })
     return facts
+
+
+def _held_draft(customer_id: str) -> dict | None:
+    from app.cite import strip_citations
+
+    draft = _snapshot(customer_id).get("draft") or {}
+    body = draft.get("rendered") or strip_citations(draft.get("body") or "")
+    if not body:
+        return None
+    return {"subject": draft.get("subject") or "", "body": body}
+
+
+def _writer():
+    from app.llm import EmailDraft, LLMUnavailable, from_config
+
+    llm = from_config(load_config())
+
+    def complete(task, variables):
+        if task != "write_email":
+            raise LLMUnavailable("This step only writes the email.")
+        return llm.complete_json(task, variables, EmailDraft)
+
+    return complete
 
 
 @app.exception_handler(StarletteHTTPException)
@@ -246,7 +320,7 @@ def cases(request: Request):
     return templates.TemplateResponse(
         request,
         "cases.html",
-        {**_common("cases", "Cases"), "rows": _case_rows()},
+        {**_common("cases", "Cases"), "rows": _case_rows(), "selected": ""},
     )
 
 
@@ -278,11 +352,14 @@ def case_detail(request: Request, customer_id: str):
         ]
     finally:
         conn.close()
+    _view = _flow(customer_id, case["status"], case_type or "", label)
     return templates.TemplateResponse(
         request,
         "case.html",
         {
             **_common("cases", customer["company_name"]),
+            "rows": _case_rows(),
+            "selected": customer_id,
             "company_name": customer["company_name"],
             "domain": customer["company_domain"],
             "mrr": _money(customer["mrr_cents"]),
@@ -297,7 +374,11 @@ def case_detail(request: Request, customer_id: str):
             "needs_human": bool(decision.get("needs_human")),
             "facts": _facts(customer_id),
             "message": {"subject": message[0], "body": message[1]} if message else None,
+            "draft": None if message else _held_draft(customer_id),
             "activity": activity,
+            "flow": _view[0],
+            "stages": _view[1],
+            "outcome": _view[2],
         },
     )
 
@@ -308,7 +389,7 @@ def _continue(customer_id: str, payload: dict):
     from app.mail import open_mailer
 
     cfg = load_config()
-    if cfg["data_mode"] != "saved":
+    if cfg["data_mode"] not in {"saved", "live"}:
         raise HTTPException(status_code=400)
     client = get_client()
     try:
@@ -324,7 +405,7 @@ def _continue(customer_id: str, payload: dict):
         client.close()
     if result is None:
         raise HTTPException(status_code=404)
-    return RedirectResponse(f"/cases/{customer_id}", status_code=303)
+    return RedirectResponse(f"/cases/{customer_id}?run=1", status_code=303)
 
 
 @app.post("/cases/{customer_id}/approve")
@@ -382,18 +463,41 @@ async def judge_submit(request: Request):
     if mrr_cents < 0:
         return _judge_page(request, message="The monthly amount cannot be negative.", **fields)
     cfg = load_config()
-    if cfg["data_mode"] != "saved":
-        return _judge_page(request, message="Live lookups are off. Set DATA_MODE=saved.", **fields)
+    if cfg["data_mode"] not in {"saved", "live"}:
+        return _judge_page(request, message="DATA_MODE must be saved or live.", **fields)
+    from app.mail import allowlist_from_env
+
+    if os.environ.get("MAIL_MODE") == "agentmail" and email not in allowlist_from_env():
+        return _judge_page(
+            request,
+            message="This demo sends only to the allowlisted address.",
+            **fields,
+        )
+    from app.credits import CreditCapReached
+    from app.crustdata import CrustdataError
+    from app.judge import company_name_from_identify
+    from app.mail import MailError
+
     client = get_client()
+    customer_id = customer_id_for(domain)
     try:
-        name = saved_company_name(client, domain)
-        if name is None:
-            return _judge_page(
-                request,
-                message="That website is not in the saved set. A live lookup would spend credits, so it was not run.",
-                **fields,
-            )
-        customer_id = customer_id_for(domain)
+        if cfg["data_mode"] == "live":
+            body, _meta = client.identify_company(domain=domain, fresh=True)
+            name = company_name_from_identify(body, domain)
+            if name is None:
+                return _judge_page(
+                    request,
+                    message="That website did not match exactly one company, so the case was not opened.",
+                    **fields,
+                )
+        else:
+            name = saved_company_name(client, domain)
+            if name is None:
+                return _judge_page(
+                    request,
+                    message="That website is not in the saved set. A live lookup would spend credits, so it was not run.",
+                    **fields,
+                )
         if customer_id in _cases():
             return RedirectResponse(f"/cases/{customer_id}", status_code=303)
         row = {
@@ -412,21 +516,25 @@ async def judge_submit(request: Request):
             db_path=_db(),
             customers=customers,
             mailer=open_mailer(),
-            complete=None,
+            complete=_writer(),
+            fresh=cfg["data_mode"] == "live",
         )
+    except (CrustdataError, CreditCapReached, MailError) as exc:
+        return _judge_page(request, message=str(exc), **fields)
     finally:
         client.close()
     return RedirectResponse(f"/cases/{customer_id}", status_code=303)
 
 
 @app.post("/fail/{customer_id}")
-def fail_payment(customer_id: str):
-    from app.crustdata import get_client
+def fail_payment(customer_id: str, request: Request):
+    from app.credits import CreditCapReached
+    from app.crustdata import CrustdataError, get_client
     from app.graph import load_customers, run_customer
-    from app.mail import open_mailer
+    from app.mail import MailError, open_mailer
 
     cfg = load_config()
-    if cfg["data_mode"] != "saved":
+    if cfg["data_mode"] not in {"saved", "live"}:
         raise HTTPException(status_code=400)
     customers = load_customers()
     if customer_id not in customers:
@@ -441,11 +549,19 @@ def fail_payment(customer_id: str):
             db_path=_db(),
             customers=customers,
             mailer=open_mailer(),
-            complete=None,
+            complete=_writer(),
+            fresh=cfg["data_mode"] == "live",
+        )
+    except (CrustdataError, CreditCapReached, MailError) as exc:
+        return templates.TemplateResponse(
+            request,
+            "error.html",
+            {**_common("cases", "Lookup stopped"), "message": str(exc)},
+            status_code=502,
         )
     finally:
         client.close()
-    return RedirectResponse(f"/cases/{customer_id}", status_code=303)
+    return RedirectResponse(f"/cases/{customer_id}?run=1", status_code=303)
 
 
 @app.get("/inbox")

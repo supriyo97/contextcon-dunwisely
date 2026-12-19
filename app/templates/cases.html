@@ -1,48 +1,13 @@
 {% extends "base.html" %}
 {% block body %}
 {% if rows %}
-<div class="panel">
-  <table>
-    <thead>
-      <tr>
-        <th>Company</th>
-        <th class="num">MRR</th>
-        <th>Case</th>
-        <th>Status</th>
-        <th>A person</th>
-        <th></th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for row in rows %}
-      <tr class="{{ 'human' if row.needs_human else '' }}">
-        <td>
-          {% if row.case_id %}
-          <a href="/cases/{{ row.customer_id }}">{{ row.company_name }}</a>
-          {% else %}
-          {{ row.company_name }}
-          {% endif %}
-          <div class="muted mono">{{ row.company_domain }}</div>
-        </td>
-        <td class="num">{{ row.mrr }}</td>
-        <td>{% if row.case_type %}<span class="chip {{ row.tone }}">{{ row.case_label }}</span>{% else %}<span class="muted">Not opened</span>{% endif %}</td>
-        <td>{% if row.status %}<span class="chip {{ row.status_tone }}">{{ row.status_label }}</span>{% endif %}</td>
-        <td>{{ row.human_label }}</td>
-        <td>
-          {% if row.case_id %}
-          <a class="button quiet" href="/cases/{{ row.customer_id }}">Open</a>
-          {% else %}
-          <form method="post" action="/fail/{{ row.customer_id }}" onsubmit="this.querySelector('button').textContent='Checking the company…'">
-            <button type="submit">Fail payment</button>
-          </form>
-          {% endif %}
-        </td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</div>
+{% set holds = rows | selectattr('needs_human') | list %}
+{% if holds %}
+<h2 class="invite-title">{{ holds | length }} payments need a person.</h2>
+<p class="lead">Open one on the left. A shrinking account can send its held note after you approve. The other holds send nothing.</p>
 {% else %}
-<div class="panel empty">No customers are loaded. The seed file is missing.</div>
+<h2 class="invite-title">Fail a payment.</h2>
+<p class="lead">{% if data_mode == 'Live' %}Each company on the left has a bill. Failing it looks the company up live, then sends a note only to the allowlisted address, or holds it for a person.{% else %}Each company on the left has a bill. Failing it checks the company, then sends a note or holds it for a person.{% endif %}</p>
+{% endif %}
 {% endif %}
 {% endblock %}

@@ -94,8 +94,10 @@ def test_approving_a_held_case_sends_and_rejecting_does_not(tmp_path: Path) -> N
     customers = load_customers()
     mailer = FakeMailer()
     db_path = tmp_path / "case.db"
-    run_customer("C06", client=client, db_path=db_path, customers=customers, mailer=mailer)
+    held = run_customer("C06", client=client, db_path=db_path, customers=customers, mailer=mailer)
     assert mailer.sent == []
+    assert held["draft"]["rendered"]
+    assert "write:template" in held["trace"]
     approved = resume_case(
         "C06",
         {"approval": "approve"},

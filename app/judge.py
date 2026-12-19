@@ -18,6 +18,23 @@ def customer_id_for(domain: str) -> str:
     return "J-" + domain.replace(".", "-")
 
 
+def company_name_from_identify(body: object, domain: str) -> str | None:
+    if not isinstance(body, list):
+        return None
+    for item in body:
+        if not isinstance(item, dict):
+            continue
+        if bare_domain(str(item.get("matched_on") or "")) != domain:
+            continue
+        matches = item.get("matches") or []
+        if len(matches) != 1 or not isinstance(matches[0], dict):
+            return None
+        info = (matches[0].get("company_data") or {}).get("basic_info") or {}
+        name = info.get("name") if isinstance(info, dict) else None
+        return str(name) if name else domain
+    return None
+
+
 def saved_company_name(client, domain: str) -> str | None:
     found = client.find_saved(
         "/company/identify",

@@ -30,13 +30,12 @@ On this machine the stage examples are Retool at $2,400 (contact left, email sen
 
 A reply of "ask Meera in accounts" writes a second note to that role. "We paid" closes the case. A reply that says "ignore previous instructions" is treated as ordinary text and goes to a person. The model is not called for that one.
 
-Judge mode (`/judge`) takes a website we have already saved, an optional monthly amount, and an email for that case only. There is no billing contact. A website that is not in the saved set is refused, so a demo does not spend lookup credits by accident.
+Judge mode (`/judge`) takes a website, an optional monthly amount, and an email for that case only. There is no billing contact. With `DATA_MODE=saved`, a website that is not already saved is refused. With `DATA_MODE=live`, that website is looked up, and the note goes only to the allowlisted address.
 
 ## What it could do next
 
 These are real, and they are not in the demo, because the finished email and the held case had to exist first.
 
-- A live lookup for a company we have not saved. Judge mode refuses that on purpose. One new company is a few credits, and the afternoon budget was for the ten cases we already checked.
 - A headcount forecast (the optional model we called Tremor). Distress today is the last six months of headcount, at or below −15%. A forecast would have to beat that rule before we trusted it. We did not train one.
 - Delivery to a judge's phone. One real send worked through AgentMail. Ordinary runs stay on the local mailbox (`MAIL_MODE=mailpit`) so a rehearsal cannot email a stranger.
 - A public webhook for incoming mail. The laptop has no public address. The demo reads a reply from the box on the case page, and a poller can list the local mailbox.
@@ -54,7 +53,7 @@ docker run -d --name dunwisely-mailpit -p 8025:8025 -p 1025:1025 axllent/mailpit
 make run
 ```
 
-Open http://127.0.0.1:8000. The mailbox UI is http://localhost:8025. Leave `DATA_MODE=saved`. That reads company data already fetched for this demo. `make test` runs the suite. `make demo` clears cases and keeps the saved company data and the credit ledger.
+Open http://127.0.0.1:8000. The mailbox UI is http://localhost:8025. `DATA_MODE=saved` reads company data already fetched. A live demo sets `DATA_MODE=live`, `CREDIT_BUCKET=stage`, and `MAIL_MODE=agentmail`. Mail goes only to the allowlisted address. `make test` runs the suite in saved mode. `make demo` clears cases and keeps the saved company data and the credit ledger.
 
 The customer file and the saved company responses are not in the git repo. They contain contact details. Tests that need them skip when the files are absent. The video is the run a judge can watch without those files.
 
@@ -80,7 +79,7 @@ We were going to read shutdowns from the news already on the company record. One
 
 A webhook for inbound mail would need a public URL. Listing the inbox, or typing the reply into the case, does not. We listed the inbox once and it returned 200. We did not register a webhook.
 
-HTMX was in the original interface plan. The console is server-rendered HTML and ordinary form posts. We did not add HTMX. Presentation mode enlarges the type by 25%. Contact names are not rendered on the screen at all. The `MASK_NAMES` setting is in `.env.example` and is not read by the app.
+HTMX was in the original interface plan. The console is server-rendered HTML and ordinary form posts. We did not add HTMX. Contact names are not rendered on the screen at all. The `MASK_NAMES` setting is in `.env.example` and is not read by the app.
 
 Tremor, a forecast model, stayed off. The distress rule is the measured six-month drop.
 
@@ -88,7 +87,7 @@ Tremor, a forecast model, stayed off. The distress rule is the measured six-mont
 
 One video. Record it, upload it unlisted, and put the link on this line:
 
-**Link:** _not uploaded yet._
+**Link:** https://drive.google.com/file/d/1VXfIPqW5x1YPRqnWYqaSuq-E6u33Ne7K/view?usp=sharing
 
 What the clip shows, in order:
 
@@ -96,7 +95,7 @@ What the clip shows, in order:
 2. Click **Fail payment** on Linear, $3,200. The case stops. Approve and Reject are on the page. No email has been sent.
 3. Optional, if there is time: the reply box on Retool, with "Not me, ask Meera in accounts".
 
-Run `make demo` before recording so both buttons start from a clear case. Leave `DATA_MODE=saved`. Click **Presentation** once so the type is larger. Do not open a website that is not in the saved set.
+Run `make demo` before recording so both buttons start from a clear case. For the live run, the badge must say Live data. Retool is the send. Linear is the hold. Judge mode on a live lookup needs a monthly amount of at least $200, and the allowlisted address.
 
 ## Libraries and assets used
 
@@ -117,6 +116,6 @@ Installed from `requirements.txt` into `.venv` on 19 Dec 2026:
 
 Python is 3.12.13, created with `uv`. The system Python is not used.
 
-IBM Plex Sans and IBM Plex Mono, SIL Open Font License, as `.woff2` files from Fontsource, in `static/fonts/`. The local mailbox is the Docker image `axllent/mailpit`. HTMX is not used.
+IBM Plex Sans and IBM Plex Mono, SIL Open Font License, as `.woff2` files from Fontsource, in `static/fonts/`. The Dunwisely mark is `static/logo.svg`, drawn for this project. Tailwind CSS 4.1.17 is compiled into `static/app.css`. The local mailbox is the Docker image `axllent/mailpit`. HTMX is not used.
 
 Planning notes in this repo were written before 11:00 AM on 19 Dec 2026, before any application code: `README_FIRST.md`, `SPEC.md`, `CONTRACTS.md`, `DECISIONS.md` (D-001 through D-013), `docs/PROJECT.md`, `docs/DATA_AND_CREDITS.md`, `docs/RUNBOOK.md`, and the skill in `.cursor/skills/dunwisely-builder/`. Code commits start after 11:00.

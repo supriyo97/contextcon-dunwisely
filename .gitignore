@@ -8,5 +8,6 @@ saved/cache/
 saved/credit_ledger.jsonl
 saved/*.json
 .venv/
+node_modules/
 __pycache__/
 .pytest_cache/

@@ -4,9 +4,15 @@
 <div class="panel">
   {% for message in messages %}
   <div class="block">
-    <div class="mono">{{ message.subject }}</div>
-    <div class="muted">{{ message.direction }} · {{ message.at }} · <a href="/cases/{{ message.customer_id }}">{{ message.company_name }}</a></div>
-    <pre class="email">{{ message.body }}</pre>
+    <div class="letter">
+      <div class="letter-top">
+        <span class="chip {{ 'success' if message.direction == 'out' else 'info' }}">{{ 'Sent' if message.direction == 'out' else 'Received' }}</span>
+        <a href="/cases/{{ message.customer_id }}">{{ message.company_name }}</a>
+        <span class="muted mono">{{ message.at }}</span>
+      </div>
+      <div class="mono" style="padding: 8px 12px 0;">{{ message.subject }}</div>
+      <pre class="email">{{ message.body }}</pre>
+    </div>
   </div>
   {% endfor %}
 </div>

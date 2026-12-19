@@ -94,7 +94,7 @@ Compare progress with the timeline in SPEC.md. If a phase ends more than 30 minu
 ---
 
 ## 6. UI (P6 onward)
-Follow `docs/PROJECT.md` §9 exactly: colour tokens, IBM Plex fonts, spacing scale, radius ≤ 6px, borders instead of shadows, no gradients, emoji, sparkles or "AI" badges. Every screen has empty, loading and error states. Before reporting a UI step, take a screenshot, check it against the "Do not" list, and fix what breaks it.
+Follow `docs/PROJECT.md` §9 as revised on 19 Dec 2026 (D-016). The console stays server-rendered, with local CSS and a small local script. Do not add a single-page app, a CDN stylesheet, emoji, or an "AI" badge. Contact names stay off the screen. The 6px radius, border-only, and sidebar rules are retired. Screenshot the cases page and one case before calling a UI change done.
 
 ---
 
