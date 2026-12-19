@@ -61,7 +61,7 @@ The customer file and the saved company responses are not in the git repo. They 
 
 Only `app/crustdata.py` calls Crustdata. Only `app/llm.py` calls a model. Only `app/mail.py` sends or reads mail. `app/rules.py` is a pure function over `policy.yaml`.
 
-The case is a LangGraph run. The thread id is the case id. State is in `dunwisely.db`: the case, the facts, the email, an append-only ledger, and the graph checkpoints. A waiting case stops on purpose and resumes when a person approves, rejects, or records a reply.
+The case is a LangGraph run. The thread id is the case id. The path is drawn in `docs/dunwisely_architecture.png`. State is in `dunwisely.db`: the case, the facts, the email, an append-only ledger, and the graph checkpoints. A waiting case stops on purpose and resumes when a person approves, rejects, or records a reply.
 
 Company checks, in order, and we stop when a rule can fire: identify the company, enrich it, then search for a current finance role. A past search runs only when the contact on file has left. Web search is used for a shutdown, and only when the saved query names that company. Headlines inside the company record are not treated as proof, because one of them is about a different company with a similar name.
 
@@ -116,6 +116,4 @@ Installed from `requirements.txt` into `.venv` on 19 Dec 2026:
 
 Python is 3.12.13, created with `uv`. The system Python is not used.
 
-IBM Plex Sans and IBM Plex Mono, SIL Open Font License, as `.woff2` files from Fontsource, in `static/fonts/`. The Dunwisely mark is `static/logo.svg`, drawn for this project. Tailwind CSS 4.1.17 is compiled into `static/app.css`. The local mailbox is the Docker image `axllent/mailpit`. HTMX is not used.
-
-Planning notes in this repo were written before 11:00 AM on 19 Dec 2026, before any application code: `README_FIRST.md`, `SPEC.md`, `CONTRACTS.md`, `DECISIONS.md` (D-001 through D-013), `docs/PROJECT.md`, `docs/DATA_AND_CREDITS.md`, `docs/RUNBOOK.md`, and the skill in `.cursor/skills/dunwisely-builder/`. Code commits start after 11:00.
+IBM Plex Sans and IBM Plex Mono, SIL Open Font License, as `.woff2` files from Fontsource, in `static/fonts/`. The Dunwisely mark is `static/logo.svg`, drawn for this project. Tailwind CSS 4.1.17 is compiled from `static/src/in.css` into `static/app.css`. The local mailbox is the Docker image `axllent/mailpit`. HTMX is not used.
