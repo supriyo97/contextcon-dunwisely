@@ -16,8 +16,19 @@ def act(state: dict, mailer, db_path) -> dict:
     case_id = state.get("case_id")
     draft = dict(state.get("draft") or {})
     trace = list(state.get("trace") or [])
-    if decision.get("needs_human"):
-        _store(db_path, case_id, kind="approval_request", status="awaiting_approval", draft=draft, to_email=None, blocked=None)
+    approved = state.get("approval") == "approve"
+    reply_needs_person = state.get("reply_intent") == "other"
+    if (decision.get("needs_human") and not approved) or (reply_needs_person and not approved):
+        _store(
+            db_path,
+            case_id,
+            kind="approval_request",
+            status="awaiting_approval",
+            draft=draft,
+            to_email=None,
+            blocked=None,
+            case_status="needs_human",
+        )
         trace.append("act:approval")
         return {"trace": trace, "draft": draft}
     to_email = mailer.recipient()

@@ -33,6 +33,7 @@ def template_email(state: dict, vendor: str) -> tuple[str, str]:
     case_type = (state.get("decision") or {}).get("case_type")
     subject = f"[DW-{case_id}] {company}"
     named = _named(company, signals.get("company.name"))
+    redirect = "A reply asked us to write to you about this bill.\n\n" if state.get("redirect_name") else ""
     if case_type == "CONTACT_LEFT":
         body = "\n\n".join([
             _line(f"The billing contact we have on file for {named} appears to have moved on", signals.get("contact.left")),
@@ -56,10 +57,15 @@ def template_email(state: dict, vendor: str) -> tuple[str, str]:
         ])
     else:
         body = f"This case needs a person to look before any email is sent.\n\n{vendor}"
-    return subject, body
+    return subject, redirect + body
 
 
 def _intended(state: dict) -> str:
+    if state.get("redirect_name"):
+        who = state["redirect_name"]
+        if state.get("redirect_hint"):
+            who = f"{who}, {state['redirect_hint']}"
+        return f"Intended for: {who} at {state.get('company_name')}"
     title = None
     for signal in state.get("signals") or []:
         if signal["field"] == "finance_owner.title":
@@ -101,6 +107,8 @@ def write(state: dict, vendor: str, complete=None) -> dict:
     company = state.get("company_name") or ""
     subject, body = template_email({**state, "signals": signals}, vendor)
     used = "template"
+    if state.get("redirect_name"):
+        complete = None
     if complete is not None:
         errors: list[str] | None = None
         for _ in range(2):

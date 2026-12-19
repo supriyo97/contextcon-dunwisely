@@ -195,5 +195,18 @@ h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
 
 .empty { padding: 24px; color: var(--muted); }
 
+textarea {
+  width: 100%;
+  margin: 8px 0;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+}
+
+form.actions { display: inline; margin-right: 8px; }
+
 header.casehead { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
 header.casehead h2 { font-size: 20px; margin: 0; }

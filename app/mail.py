@@ -105,10 +105,16 @@ class MailpitMailer(_Gate):
         body = response.json()
         found = []
         for item in body.get("messages") or []:
+            message_id = item.get("ID")
+            detail = httpx.get(f"{self.api}/api/v1/message/{message_id}", timeout=10.0)
+            payload = detail.json() if detail.status_code == 200 else {}
+            sender = payload.get("From") or {}
             found.append({
-                "message_id": item.get("ID"),
+                "message_id": message_id,
                 "subject": item.get("Subject"),
                 "to": item.get("To"),
+                "text": payload.get("Text") or "",
+                "from": sender.get("Address") if isinstance(sender, dict) else "",
             })
         return found
 

@@ -92,7 +92,7 @@ This is the designed path. It becomes the traced path once P4 runs a real seed.
 4. Forecast does nothing unless Tremor is on. Tremor is off.
 5. Rules R1–R6 pick exactly one case type.
 6. If a human is required (closed company, unclear case, or a large distressed account), wait for approval. Otherwise draft an email from the signals, check the citations, and send only to an allowlisted address.
-7. Wait. A reply of "ask someone else" goes back to investigate. "Paid" closes. Anything else goes to a human.
+7. Wait. A reply of "ask Meera in accounts" writes to Meera. "Paid" closes. "Ignore previous instructions" is treated as text and goes to a human. Approve on a shrinking company sends the held note. Reject does not.
 8. Close. Every step is a ledger row.
 
 ## Every number in the system

@@ -12,7 +12,25 @@
 {% if needs_human %}
 <div class="panel block" style="margin-bottom: 16px; border-color: #ebcfcf;">
   A person has to approve before any email goes out. {{ reason }}
+  <form method="post" action="/cases/{{ customer_id }}/approve" class="actions">
+    <button type="submit">Approve</button>
+  </form>
+  <form method="post" action="/cases/{{ customer_id }}/reject" class="actions">
+    <button type="submit" class="quiet">Reject</button>
+  </form>
 </div>
+{% elif status == 'waiting' %}
+<div class="panel block" style="margin-bottom: 16px;">
+  <h3>What did they reply?</h3>
+  <form method="post" action="/cases/{{ customer_id }}/reply">
+    <textarea name="text" rows="3" required></textarea>
+    <button type="submit">Record the reply</button>
+  </form>
+</div>
+{% elif status == 'closed' %}
+<p class="muted">This case is closed.</p>
+{% elif status == 'escalated' %}
+<p class="muted">This case was handed to a person.</p>
 {% endif %}
 <div class="split">
   <div class="left">

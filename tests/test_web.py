@@ -26,6 +26,10 @@ def test_case_detail_and_the_other_screens_open() -> None:
     detail = client.get("/cases/C01")
     assert detail.status_code == 200
     assert "Contact left" in detail.text
+    assert "What did they reply?" in detail.text
+    held = client.get("/cases/C06")
+    assert "Approve" in held.text
+    assert "Reject" in held.text
     assert "moved on" in detail.text
     assert client.get("/inbox").status_code == 200
     assert client.get("/ledger").status_code == 200

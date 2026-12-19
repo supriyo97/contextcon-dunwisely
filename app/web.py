@@ -3,8 +3,12 @@
 from __future__ import annotations
 
 import json
+import os
+import threading
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import parse_qs
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import RedirectResponse
@@ -34,7 +38,37 @@ STATUS_LABELS = {
     "escalated": ("Escalated", "warning"),
 }
 
-app = FastAPI()
+def _poll_loop(stop: threading.Event) -> None:
+    from app.crustdata import get_client
+    from app.graph import load_customers
+    from app.mail import open_mailer
+    from app.poll import poll_once
+
+    while not stop.wait(5):
+        client = None
+        try:
+            client = get_client()
+            poll_once(open_mailer(), client=client, db_path=_db(), customers=load_customers())
+        except Exception:
+            pass
+        finally:
+            if client is not None:
+                client.close()
+
+
+@asynccontextmanager
+async def _lifespan(app):
+    del app
+    stop = threading.Event()
+    if os.environ.get("PYTEST_CURRENT_TEST"):
+        yield
+        return
+    threading.Thread(target=_poll_loop, args=(stop,), daemon=True).start()
+    yield
+    stop.set()
+
+
+app = FastAPI(lifespan=_lifespan)
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 templates = Jinja2Templates(directory=ROOT / "app" / "templates")
 
@@ -240,12 +274,58 @@ def case_detail(request: Request, customer_id: str):
             "tone": tone,
             "status_label": status_label,
             "status_tone": status_tone,
+            "customer_id": customer_id,
+            "status": case["status"],
             "needs_human": bool(decision.get("needs_human")),
             "facts": _facts(customer_id),
             "message": {"subject": message[0], "body": message[1]} if message else None,
             "activity": activity,
         },
     )
+
+
+def _continue(customer_id: str, payload: dict):
+    from app.crustdata import get_client
+    from app.graph import continue_case, load_customers
+    from app.mail import open_mailer
+
+    cfg = load_config()
+    if cfg["data_mode"] != "saved":
+        raise HTTPException(status_code=400)
+    client = get_client()
+    try:
+        result = continue_case(
+            customer_id,
+            payload,
+            client=client,
+            db_path=_db(),
+            customers=load_customers(),
+            mailer=open_mailer(),
+        )
+    finally:
+        client.close()
+    if result is None:
+        raise HTTPException(status_code=404)
+    return RedirectResponse(f"/cases/{customer_id}", status_code=303)
+
+
+@app.post("/cases/{customer_id}/approve")
+def approve_case(customer_id: str):
+    return _continue(customer_id, {"approval": "approve"})
+
+
+@app.post("/cases/{customer_id}/reject")
+def reject_case(customer_id: str):
+    return _continue(customer_id, {"approval": "reject"})
+
+
+@app.post("/cases/{customer_id}/reply")
+async def record_reply(customer_id: str, request: Request):
+    data = parse_qs((await request.body()).decode())
+    text = (data.get("text") or [""])[0].strip()
+    if not text:
+        raise HTTPException(status_code=400)
+    return _continue(customer_id, {"reply": {"text": text}})
 
 
 @app.post("/fail/{customer_id}")

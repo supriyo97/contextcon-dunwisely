@@ -10,7 +10,9 @@ from typing import TypedDict
 os.environ.setdefault("LANGGRAPH_STRICT_MSGPACK", "true")
 
 from langgraph.checkpoint.sqlite import SqliteSaver
+from langgraph.errors import GraphInterrupt
 from langgraph.graph import END, START, StateGraph
+from langgraph.types import Command
 
 
 class CaseState(TypedDict, total=False):
@@ -28,17 +30,25 @@ class CaseState(TypedDict, total=False):
     tremor: dict | None
     decision: dict
     draft: dict
+    last_reply: dict
+    reply_intent: str
+    redirect_name: str
+    redirect_hint: str
+    approval: str
     trace: list
 
 from app.config import ROOT
 from app.crustdata import Crustdata
 from app.mail import FakeMailer
 from app.nodes.act import act
+from app.nodes.close import close_case
 from app.nodes.decide import decide
+from app.nodes.follow_up import follow_up
 from app.nodes.forecast import forecast
 from app.nodes.ingest import ingest
 from app.nodes.investigate import investigate
 from app.nodes.resolve import resolve
+from app.nodes.wait import wait
 from app.nodes.write import write
 
 CUSTOMERS = ROOT / "saved" / "private" / "customers.json"
@@ -77,10 +87,36 @@ def build_graph(checkpointer, client: Crustdata, db_path, customers: dict[str, d
     def act_node(state: dict) -> dict:
         return act(state, mailer, db_path)
 
+    def wait_node(state: dict) -> dict:
+        return wait(state)
+
+    def follow_node(state: dict) -> dict:
+        return follow_up(state, complete)
+
+    def close_node(state: dict) -> dict:
+        return close_case(state, db_path)
+
     def after_decide(state: dict) -> str:
         if (state.get("decision") or {}).get("needs_human"):
             return "hold"
         return "write"
+
+    def after_wait(state: dict) -> str:
+        if state.get("approval") == "reject":
+            return "close"
+        if state.get("approval") == "approve":
+            reply = ((state.get("last_reply") or {}).get("text")) or ""
+            if (state.get("decision") or {}).get("case_type") == "DISTRESS" and not reply:
+                return "write"
+            return "close"
+        return "follow_up"
+
+    def after_follow(state: dict) -> str:
+        if state.get("reply_intent") == "paid":
+            return "close"
+        if state.get("reply_intent") == "redirect":
+            return "write"
+        return "hold"
 
     graph = StateGraph(CaseState)
     graph.add_node("ingest", ingest_node)
@@ -90,6 +126,9 @@ def build_graph(checkpointer, client: Crustdata, db_path, customers: dict[str, d
     graph.add_node("decide", decide_node)
     graph.add_node("write", write_node)
     graph.add_node("act", act_node)
+    graph.add_node("wait", wait_node)
+    graph.add_node("follow_up", follow_node)
+    graph.add_node("close", close_node)
     graph.add_edge(START, "ingest")
     graph.add_edge("ingest", "resolve")
     graph.add_edge("resolve", "investigate")
@@ -97,7 +136,10 @@ def build_graph(checkpointer, client: Crustdata, db_path, customers: dict[str, d
     graph.add_edge("forecast", "decide")
     graph.add_conditional_edges("decide", after_decide, {"write": "write", "hold": "act"})
     graph.add_edge("write", "act")
-    graph.add_edge("act", END)
+    graph.add_edge("act", "wait")
+    graph.add_conditional_edges("wait", after_wait, {"follow_up": "follow_up", "write": "write", "close": "close"})
+    graph.add_conditional_edges("follow_up", after_follow, {"write": "write", "close": "close", "hold": "act"})
+    graph.add_edge("close", END)
     return graph.compile(checkpointer=checkpointer)
 
 
@@ -106,8 +148,78 @@ def run_customer(customer_id: str, *, client: Crustdata, db_path, customers: dic
     config = {"configurable": {"thread_id": case_id}}
     with SqliteSaver.from_conn_string(str(db_path)) as saver:
         graph = build_graph(saver, client, db_path, customers, mailer=mailer, complete=complete, vendor=vendor)
-        result = graph.invoke({"customer_id": customer_id, "fresh": False}, config)
+        try:
+            result = graph.invoke({"customer_id": customer_id, "fresh": False}, config)
+        except GraphInterrupt:
+            result = graph.get_state(config).values
     return result
+
+
+def apply_case_action(values: dict, payload: dict, *, mailer, db_path, vendor: str = "Ledgerline (demo vendor)", complete=None) -> dict:
+    """Used when a case was saved before the wait node existed."""
+    if payload.get("approval") == "reject":
+        values = {**values, "approval": "reject"}
+        return {**values, **close_case(values, db_path)}
+    if payload.get("approval") == "approve":
+        values = {**values, "approval": "approve"}
+        reply = ((values.get("last_reply") or {}).get("text")) or ""
+        if (values.get("decision") or {}).get("case_type") == "DISTRESS" and not reply:
+            values.update(write(values, vendor, None))
+            values.update(act(values, mailer, db_path))
+            return values
+        return {**values, **close_case(values, db_path)}
+    if payload.get("reply"):
+        values = {**values, "last_reply": payload["reply"]}
+        values.update(follow_up(values, complete))
+        if values.get("reply_intent") == "redirect":
+            values.update(write(values, vendor, None))
+            values.update(act(values, mailer, db_path))
+            return values
+        if values.get("reply_intent") == "paid":
+            return {**values, **close_case(values, db_path)}
+        values.update(act(values, mailer, db_path))
+        return values
+    if payload.get("timeout"):
+        values = {**values, "reply_intent": "other", "last_reply": {"text": ""}}
+        return {**values, **close_case(values, db_path)}
+    return values
+
+
+def continue_case(customer_id: str, payload: dict, *, client: Crustdata, db_path, customers: dict[str, dict], mailer=None, complete=None, vendor: str = "Ledgerline (demo vendor)"):
+    resumed = resume_case(
+        customer_id,
+        payload,
+        client=client,
+        db_path=db_path,
+        customers=customers,
+        mailer=mailer,
+        complete=complete,
+        vendor=vendor,
+    )
+    if resumed is not None:
+        return resumed
+    case_id = f"case-{customer_id}"
+    config = {"configurable": {"thread_id": case_id}}
+    with SqliteSaver.from_conn_string(str(db_path)) as saver:
+        graph = build_graph(saver, client, db_path, customers, mailer=mailer, complete=complete, vendor=vendor)
+        values = dict(graph.get_state(config).values or {})
+    if not values.get("decision"):
+        return None
+    return apply_case_action(values, payload, mailer=mailer, db_path=db_path, vendor=vendor, complete=complete)
+
+
+def resume_case(customer_id: str, payload: dict, *, client: Crustdata, db_path, customers: dict[str, dict], mailer=None, complete=None, vendor: str = "Ledgerline (demo vendor)"):
+    """Continue a case that is sitting at the wait. Returns None if it is not waiting."""
+    case_id = f"case-{customer_id}"
+    config = {"configurable": {"thread_id": case_id}}
+    with SqliteSaver.from_conn_string(str(db_path)) as saver:
+        graph = build_graph(saver, client, db_path, customers, mailer=mailer, complete=complete, vendor=vendor)
+        if not graph.get_state(config).next:
+            return None
+        try:
+            return graph.invoke(Command(resume=payload), config)
+        except GraphInterrupt:
+            return graph.get_state(config).values
 
 
 def format_result(result: dict) -> str:
